@@ -9,10 +9,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { 
   Plus, Trash2, Edit2, Save, X, LogOut, 
-  Briefcase, Trophy, Code, Home, Settings
+  Briefcase, Trophy, Code, Home, Heart, Building2
 } from 'lucide-react';
 
-type Tab = 'projects' | 'achievements' | 'skills';
+type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience';
 
 interface Project {
   id: string;
@@ -41,6 +41,27 @@ interface Skill {
   category: string | null;
 }
 
+interface VolunteerWork {
+  id: string;
+  organization: string;
+  role: string | null;
+  description: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  impact: string | null;
+}
+
+interface WorkExperience {
+  id: string;
+  company: string;
+  position: string;
+  description: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  location: string | null;
+  skills: string[] | null;
+}
+
 const Admin = () => {
   const { user, isAdmin, loading, signOut } = useAuth();
   const navigate = useNavigate();
@@ -50,6 +71,8 @@ const Admin = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
+  const [volunteerWork, setVolunteerWork] = useState<VolunteerWork[]>([]);
+  const [workExperience, setWorkExperience] = useState<WorkExperience[]>([]);
   
   // Form states
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -78,6 +101,12 @@ const Admin = () => {
     } else if (activeTab === 'skills') {
       const { data } = await supabase.from('skills').select('*').order('created_at', { ascending: false });
       setSkills(data || []);
+    } else if (activeTab === 'volunteer') {
+      const { data } = await supabase.from('volunteer_work').select('*').order('created_at', { ascending: false });
+      setVolunteerWork(data || []);
+    } else if (activeTab === 'experience') {
+      const { data } = await supabase.from('work_experience').select('*').order('created_at', { ascending: false });
+      setWorkExperience(data || []);
     }
   };
 
@@ -136,6 +165,45 @@ const Admin = () => {
           if (error) throw error;
           toast.success('Skill added!');
         }
+      } else if (activeTab === 'volunteer') {
+        const volunteerData = {
+          organization: formData.organization as string,
+          role: formData.role as string,
+          description: formData.description as string,
+          start_date: formData.start_date as string,
+          end_date: formData.end_date as string,
+          impact: formData.impact as string,
+        };
+        
+        if (editingId) {
+          const { error } = await supabase.from('volunteer_work').update(volunteerData).eq('id', editingId);
+          if (error) throw error;
+          toast.success('Volunteer work updated!');
+        } else {
+          const { error } = await supabase.from('volunteer_work').insert(volunteerData);
+          if (error) throw error;
+          toast.success('Volunteer work added!');
+        }
+      } else if (activeTab === 'experience') {
+        const experienceData = {
+          company: formData.company as string,
+          position: formData.position as string,
+          description: formData.description as string,
+          start_date: formData.start_date as string,
+          end_date: formData.end_date as string,
+          location: formData.location as string,
+          skills: (formData.skills as string)?.split(',').map(s => s.trim()) || [],
+        };
+        
+        if (editingId) {
+          const { error } = await supabase.from('work_experience').update(experienceData).eq('id', editingId);
+          if (error) throw error;
+          toast.success('Work experience updated!');
+        } else {
+          const { error } = await supabase.from('work_experience').insert(experienceData);
+          if (error) throw error;
+          toast.success('Work experience added!');
+        }
       }
       
       setShowForm(false);
@@ -148,11 +216,10 @@ const Admin = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, table: 'projects' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience') => {
     if (!confirm('Are you sure you want to delete this item?')) return;
     
     try {
-      const table = activeTab;
       const { error } = await supabase.from(table).delete().eq('id', id);
       if (error) throw error;
       toast.success('Item deleted!');
@@ -163,10 +230,12 @@ const Admin = () => {
     }
   };
 
-  const handleEdit = (item: Project | Achievement | Skill) => {
+  const handleEdit = (item: Project | Achievement | Skill | VolunteerWork | WorkExperience) => {
     setEditingId(item.id);
     if ('tech_stack' in item) {
       setFormData({ ...item, tech_stack: item.tech_stack?.join(', ') || '' });
+    } else if ('skills' in item && item.skills) {
+      setFormData({ ...item, skills: item.skills?.join(', ') || '' });
     } else {
       setFormData({ ...item });
     }
@@ -190,7 +259,20 @@ const Admin = () => {
     { id: 'projects' as Tab, label: 'Projects', icon: Briefcase },
     { id: 'achievements' as Tab, label: 'Achievements', icon: Trophy },
     { id: 'skills' as Tab, label: 'Skills', icon: Code },
+    { id: 'volunteer' as Tab, label: 'Volunteer', icon: Heart },
+    { id: 'experience' as Tab, label: 'Experience', icon: Building2 },
   ];
+
+  const getTabLabel = () => {
+    const labels: Record<Tab, string> = {
+      projects: 'project',
+      achievements: 'achievement',
+      skills: 'skill',
+      volunteer: 'volunteer work',
+      experience: 'work experience',
+    };
+    return labels[activeTab];
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -216,13 +298,17 @@ const Admin = () => {
 
       <div className="container mx-auto px-4 py-8">
         {/* Tabs */}
-        <div className="flex gap-2 mb-8 overflow-x-auto pb-2">
+        <div className="flex gap-2 mb-8 overflow-x-auto pb-2 flex-wrap">
           {tabs.map((tab) => (
             <Button
               key={tab.id}
-              variant={activeTab === tab.id ? 'hero' : 'ghost'}
+              variant={activeTab === tab.id ? 'default' : 'outline'}
               onClick={() => { setActiveTab(tab.id); setShowForm(false); }}
-              className="flex items-center gap-2"
+              className={`flex items-center gap-2 ${
+                activeTab === tab.id 
+                  ? 'bg-primary text-primary-foreground' 
+                  : 'bg-secondary/50 text-foreground hover:bg-secondary'
+              }`}
             >
               <tab.icon className="h-4 w-4" />
               {tab.label}
@@ -234,10 +320,11 @@ const Admin = () => {
         {isAdmin && !showForm && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-6">
             <Button 
-              variant="hero" 
+              variant="default"
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={() => { setShowForm(true); setEditingId(null); setFormData({}); }}
             >
-              <Plus className="h-4 w-4 mr-2" /> Add {activeTab.slice(0, -1)}
+              <Plus className="h-4 w-4 mr-2" /> Add {getTabLabel()}
             </Button>
           </motion.div>
         )}
@@ -251,7 +338,7 @@ const Admin = () => {
           >
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-display text-lg font-semibold">
-                {editingId ? 'Edit' : 'Add'} {activeTab.slice(0, -1)}
+                {editingId ? 'Edit' : 'Add'} {getTabLabel()}
               </h2>
               <Button variant="ghost" size="icon" onClick={() => { setShowForm(false); setFormData({}); }}>
                 <X className="h-4 w-4" />
@@ -337,7 +424,89 @@ const Admin = () => {
                 </>
               )}
 
-              <Button variant="hero" onClick={handleSave}>
+              {activeTab === 'volunteer' && (
+                <>
+                  <Input
+                    placeholder="Organization"
+                    value={(formData.organization as string) || ''}
+                    onChange={(e) => setFormData({ ...formData, organization: e.target.value })}
+                  />
+                  <Input
+                    placeholder="Role"
+                    value={(formData.role as string) || ''}
+                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                  />
+                  <Textarea
+                    placeholder="Description"
+                    value={(formData.description as string) || ''}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input
+                      placeholder="Start Date (e.g., Jan 2023)"
+                      value={(formData.start_date as string) || ''}
+                      onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
+                    />
+                    <Input
+                      placeholder="End Date (or 'Present')"
+                      value={(formData.end_date as string) || ''}
+                      onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+                    />
+                  </div>
+                  <Textarea
+                    placeholder="Impact / Key Achievements"
+                    value={(formData.impact as string) || ''}
+                    onChange={(e) => setFormData({ ...formData, impact: e.target.value })}
+                  />
+                </>
+              )}
+
+              {activeTab === 'experience' && (
+                <>
+                  <Input
+                    placeholder="Company"
+                    value={(formData.company as string) || ''}
+                    onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                  />
+                  <Input
+                    placeholder="Position"
+                    value={(formData.position as string) || ''}
+                    onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+                  />
+                  <Textarea
+                    placeholder="Description"
+                    value={(formData.description as string) || ''}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  />
+                  <Input
+                    placeholder="Location"
+                    value={(formData.location as string) || ''}
+                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input
+                      placeholder="Start Date (e.g., Jan 2023)"
+                      value={(formData.start_date as string) || ''}
+                      onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
+                    />
+                    <Input
+                      placeholder="End Date (or 'Present')"
+                      value={(formData.end_date as string) || ''}
+                      onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
+                    />
+                  </div>
+                  <Input
+                    placeholder="Skills (comma separated)"
+                    value={(formData.skills as string) || ''}
+                    onChange={(e) => setFormData({ ...formData, skills: e.target.value })}
+                  />
+                </>
+              )}
+
+              <Button 
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
+                onClick={handleSave}
+              >
                 <Save className="h-4 w-4 mr-2" /> Save
               </Button>
             </div>
@@ -362,7 +531,7 @@ const Admin = () => {
                   <Button variant="ghost" size="icon" onClick={() => handleEdit(project)}>
                     <Edit2 className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(project.id)}>
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(project.id, 'projects')}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
@@ -386,7 +555,7 @@ const Admin = () => {
                   <Button variant="ghost" size="icon" onClick={() => handleEdit(achievement)}>
                     <Edit2 className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(achievement.id)}>
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(achievement.id, 'achievements')}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
@@ -416,7 +585,57 @@ const Admin = () => {
                   <Button variant="ghost" size="icon" onClick={() => handleEdit(skill)}>
                     <Edit2 className="h-4 w-4" />
                   </Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(skill.id)}>
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(skill.id, 'skills')}>
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+              )}
+            </motion.div>
+          ))}
+
+          {activeTab === 'volunteer' && volunteerWork.map((work) => (
+            <motion.div
+              key={work.id}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="glass-card p-4 flex items-center justify-between"
+            >
+              <div>
+                <h3 className="font-semibold text-foreground">{work.organization}</h3>
+                <p className="text-sm text-primary">{work.role}</p>
+                <p className="text-sm text-muted-foreground">{work.start_date} - {work.end_date || 'Present'}</p>
+              </div>
+              {isAdmin && (
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="icon" onClick={() => handleEdit(work)}>
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(work.id, 'volunteer_work')}>
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+              )}
+            </motion.div>
+          ))}
+
+          {activeTab === 'experience' && workExperience.map((exp) => (
+            <motion.div
+              key={exp.id}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="glass-card p-4 flex items-center justify-between"
+            >
+              <div>
+                <h3 className="font-semibold text-foreground">{exp.position}</h3>
+                <p className="text-sm text-primary">{exp.company}</p>
+                <p className="text-sm text-muted-foreground">{exp.location} • {exp.start_date} - {exp.end_date || 'Present'}</p>
+              </div>
+              {isAdmin && (
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="icon" onClick={() => handleEdit(exp)}>
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(exp.id, 'work_experience')}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 </div>
@@ -426,9 +645,11 @@ const Admin = () => {
 
           {((activeTab === 'projects' && projects.length === 0) ||
             (activeTab === 'achievements' && achievements.length === 0) ||
-            (activeTab === 'skills' && skills.length === 0)) && (
+            (activeTab === 'skills' && skills.length === 0) ||
+            (activeTab === 'volunteer' && volunteerWork.length === 0) ||
+            (activeTab === 'experience' && workExperience.length === 0)) && (
             <div className="text-center py-12 text-muted-foreground">
-              No {activeTab} yet. {isAdmin && 'Click "Add" to create one.'}
+              No {getTabLabel()}s yet. {isAdmin && 'Click "Add" to create one.'}
             </div>
           )}
         </div>
