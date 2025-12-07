@@ -39,7 +39,7 @@ export const Hero = () => {
             transition={{ delay: 0.2 }}
             className="font-display text-4xl sm:text-5xl md:text-7xl font-bold mb-4"
           >
-            <span className="gradient-text glow-text">Tanaka Petros Dongo</span>
+            <span className="gradient-text">Tanaka Petros Dongo</span>
           </motion.h1>
 
           {/* Tagline */}
