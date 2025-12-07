@@ -1,0 +1,138 @@
+import { motion } from "framer-motion";
+import { useInView } from "framer-motion";
+import { useRef } from "react";
+import { MapPin, Globe, Heart, Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+const timeline = [
+  { year: "2018", title: "Started Programming Journey", description: "Began learning Python and web development" },
+  { year: "2019", title: "First Hardware Project", description: "Built my first Arduino-based automation system" },
+  { year: "2020", title: "Research Initiation", description: "Started contributing to academic research projects" },
+  { year: "2021", title: "Leadership Roles", description: "Led multiple tech teams and community initiatives" },
+  { year: "2022", title: "Major Project Launch", description: "Launched first startup prototype and won hackathons" },
+  { year: "2023", title: "Expanding Impact", description: "Mentoring others and expanding research collaborations" },
+];
+
+const profileInfo = [
+  { icon: MapPin, label: "Location", value: "Global Citizen" },
+  { icon: Globe, label: "Languages", value: "English, Shona, French" },
+  { icon: Heart, label: "Interests", value: "AI, IoT, Robotics, Research" },
+];
+
+export const About = () => {
+  const ref = useRef(null);
+  const isInView = useInView(ref, { once: true, margin: "-100px" });
+
+  return (
+    <section id="about" className="py-24 relative" ref={ref}>
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-transparent" />
+      
+      <div className="container mx-auto px-4 relative z-10">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={isInView ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.6 }}
+          className="text-center mb-16"
+        >
+          <h2 className="section-title font-display">
+            About <span className="gradient-text">Me</span>
+          </h2>
+          <div className="neon-line max-w-xs mx-auto mb-4" />
+          <p className="section-subtitle">Get to know the person behind the code</p>
+        </motion.div>
+
+        <div className="grid lg:grid-cols-2 gap-12 items-start">
+          {/* Bio Section */}
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={isInView ? { opacity: 1, x: 0 } : {}}
+            transition={{ duration: 0.6, delay: 0.2 }}
+          >
+            <div className="glass-card p-8 rounded-2xl">
+              <h3 className="font-display text-2xl font-semibold mb-4 gradient-text">
+                Who I Am
+              </h3>
+              <p className="text-muted-foreground leading-relaxed mb-6">
+                I'm Tanaka Petros Dongo, a passionate technologist and innovator dedicated 
+                to pushing the boundaries of what's possible. My journey spans across 
+                hardware prototyping, software development, and cutting-edge research.
+              </p>
+              <p className="text-muted-foreground leading-relaxed mb-8">
+                With a strong foundation in engineering and a creative mindset, I build 
+                solutions that bridge the gap between complex technology and real-world 
+                applications. I believe in the power of community, collaboration, and 
+                continuous learning.
+              </p>
+
+              {/* Profile Info */}
+              <div className="grid gap-4 mb-8">
+                {profileInfo.map((item, index) => (
+                  <motion.div
+                    key={item.label}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={isInView ? { opacity: 1, x: 0 } : {}}
+                    transition={{ delay: 0.3 + index * 0.1 }}
+                    className="flex items-center gap-4"
+                  >
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <item.icon className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">{item.label}</p>
+                      <p className="font-medium">{item.value}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+
+              <Button variant="glow" className="w-full sm:w-auto">
+                <Download className="h-4 w-4 mr-2" />
+                Download CV
+              </Button>
+            </div>
+          </motion.div>
+
+          {/* Timeline */}
+          <motion.div
+            initial={{ opacity: 0, x: 30 }}
+            animate={isInView ? { opacity: 1, x: 0 } : {}}
+            transition={{ duration: 0.6, delay: 0.3 }}
+          >
+            <h3 className="font-display text-2xl font-semibold mb-8 gradient-text">
+              My Journey
+            </h3>
+            <div className="relative">
+              {/* Timeline Line */}
+              <div className="absolute left-4 top-0 bottom-0 w-px bg-gradient-to-b from-neon-cyan via-neon-purple to-neon-blue" />
+
+              {timeline.map((item, index) => (
+                <motion.div
+                  key={item.year}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={isInView ? { opacity: 1, x: 0 } : {}}
+                  transition={{ delay: 0.4 + index * 0.1 }}
+                  className="relative pl-12 pb-8 last:pb-0"
+                >
+                  {/* Timeline Dot */}
+                  <div className="absolute left-0 w-8 h-8 rounded-full gradient-border flex items-center justify-center bg-background">
+                    <div className="w-3 h-3 rounded-full bg-primary" />
+                  </div>
+
+                  <div className="glass-card p-4 rounded-xl card-hover">
+                    <span className="text-primary font-display font-semibold">
+                      {item.year}
+                    </span>
+                    <h4 className="font-semibold mt-1">{item.title}</h4>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {item.description}
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+};
