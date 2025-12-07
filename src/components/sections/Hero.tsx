@@ -12,8 +12,8 @@ export const Hero = () => {
       <div className="absolute inset-0 tech-grid opacity-30" />
       
       {/* Gradient Orbs */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-neon-cyan/20 rounded-full blur-3xl animate-pulse-glow" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-neon-purple/20 rounded-full blur-3xl animate-pulse-glow" style={{ animationDelay: "1s" }} />
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-neon-orange/20 rounded-full blur-3xl animate-pulse-glow" />
+      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-neon-red/20 rounded-full blur-3xl animate-pulse-glow" style={{ animationDelay: "1s" }} />
       
       {/* Content */}
       <div className="container mx-auto px-4 relative z-10">
@@ -26,7 +26,7 @@ export const Hero = () => {
             className="mb-8"
           >
             <div className="w-40 h-40 mx-auto rounded-full gradient-border p-1 glow-box">
-              <div className="w-full h-full rounded-full bg-gradient-to-br from-neon-cyan/20 to-neon-purple/20 flex items-center justify-center overflow-hidden">
+              <div className="w-full h-full rounded-full bg-gradient-to-br from-neon-orange/20 to-neon-red/20 flex items-center justify-center overflow-hidden">
                 <span className="font-display text-5xl font-bold gradient-text">TPD</span>
               </div>
             </div>
@@ -50,9 +50,9 @@ export const Hero = () => {
             className="font-display text-lg sm:text-xl md:text-2xl text-muted-foreground mb-6"
           >
             <span className="text-primary">Innovator</span> •{" "}
-            <span className="text-neon-purple">Tech-Builder</span> •{" "}
-            <span className="text-neon-blue">Researcher</span> •{" "}
-            <span className="text-primary">Contributor</span>
+            <span className="text-neon-orange">Tech-Builder</span> •{" "}
+            <span className="text-neon-yellow">Researcher</span> •{" "}
+            <span className="text-neon-red">Contributor</span>
           </motion.p>
 
           {/* Bio */}
