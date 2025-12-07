@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Sun, Moon } from "lucide-react";
+import { Menu, X, Sun, Moon, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 
 const navLinks = [
   { name: "Home", href: "#home" },
@@ -42,7 +43,7 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
       <div className="container mx-auto px-4 flex items-center justify-between">
         {/* Logo */}
         <a href="#home" className="flex items-center gap-2">
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-neon-orange to-neon-red flex items-center justify-center">
             <span className="font-display font-bold text-background text-lg">T</span>
           </div>
           <span className="font-display font-semibold text-lg hidden sm:block">
@@ -95,6 +96,12 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
               )}
             </AnimatePresence>
           </Button>
+
+          <a href="/admin">
+            <Button variant="ghost" size="icon" className="rounded-full" title="Admin Dashboard">
+              <Settings className="h-5 w-5" />
+            </Button>
+          </a>
 
           <Button
             variant="ghost"
