@@ -12,6 +12,7 @@ import {
   Plus, Trash2, Edit2, Save, X, LogOut, 
   Briefcase, Trophy, Code, Home, Heart, Building2, FileText
 } from 'lucide-react';
+import ImageUpload from '@/components/admin/ImageUpload';
 
 type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog';
 
@@ -23,6 +24,7 @@ interface Project {
   category: string | null;
   github_url: string | null;
   live_url: string | null;
+  image_url: string | null;
 }
 
 interface Achievement {
@@ -30,6 +32,7 @@ interface Achievement {
   title: string;
   description: string | null;
   date: string | null;
+  image_url: string | null;
 }
 
 interface Skill {
@@ -68,6 +71,7 @@ interface BlogPost {
   category: string | null;
   tags: string[] | null;
   published: boolean | null;
+  cover_image_url: string | null;
 }
 
 const Admin = () => {
@@ -194,6 +198,7 @@ const Admin = () => {
           tags: (formData.tags as string)?.split(',').map(t => t.trim()) || [],
           published: formData.published as boolean || false,
           published_at: formData.published ? new Date().toISOString() : null,
+          cover_image_url: formData.cover_image_url as string || null,
         };
         if (editingId) {
           await supabase.from('blog_posts').update(data).eq('id', editingId);
@@ -327,6 +332,11 @@ const Admin = () => {
             <div className="grid gap-4">
               {activeTab === 'projects' && (
                 <>
+                  <ImageUpload
+                    currentImageUrl={(formData.image_url as string) || undefined}
+                    onImageUploaded={(url) => setFormData({ ...formData, image_url: url })}
+                    folder="projects"
+                  />
                   <Input placeholder="Title" value={(formData.title as string) || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
                   <Textarea placeholder="Description" value={(formData.description as string) || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
                   <Input placeholder="Tech Stack (comma separated)" value={(formData.tech_stack as string) || ''} onChange={(e) => setFormData({ ...formData, tech_stack: e.target.value })} />
@@ -338,6 +348,11 @@ const Admin = () => {
 
               {activeTab === 'achievements' && (
                 <>
+                  <ImageUpload
+                    currentImageUrl={(formData.image_url as string) || undefined}
+                    onImageUploaded={(url) => setFormData({ ...formData, image_url: url })}
+                    folder="achievements"
+                  />
                   <Input placeholder="Title" value={(formData.title as string) || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
                   <Textarea placeholder="Description" value={(formData.description as string) || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
                   <Input placeholder="Date (e.g., 2024)" value={(formData.date as string) || ''} onChange={(e) => setFormData({ ...formData, date: e.target.value })} />
@@ -381,6 +396,11 @@ const Admin = () => {
 
               {activeTab === 'blog' && (
                 <>
+                  <ImageUpload
+                    currentImageUrl={(formData.cover_image_url as string) || undefined}
+                    onImageUploaded={(url) => setFormData({ ...formData, cover_image_url: url })}
+                    folder="blog"
+                  />
                   <Input placeholder="Title" value={(formData.title as string) || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
                   <Input placeholder="Excerpt (short summary)" value={(formData.excerpt as string) || ''} onChange={(e) => setFormData({ ...formData, excerpt: e.target.value })} />
                   <Textarea placeholder="Content (full article)" value={(formData.content as string) || ''} onChange={(e) => setFormData({ ...formData, content: e.target.value })} className="min-h-[200px]" />
