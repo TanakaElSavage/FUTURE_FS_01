@@ -18,7 +18,7 @@ const buttonVariants = cva(
         glow: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/30 hover:shadow-xl hover:shadow-primary/40",
         gradient: "bg-gradient-to-r from-[hsl(var(--neon-cyan))] to-[hsl(var(--neon-purple))] text-background font-semibold hover:opacity-90 shadow-lg hover:shadow-xl hover:shadow-primary/30",
         glass: "backdrop-blur-xl border rounded-xl bg-[hsl(var(--glass-bg))] border-[hsl(var(--glass-border))] text-foreground hover:bg-secondary/50",
-        hero: "bg-gradient-to-r from-[hsl(var(--neon-cyan))] via-[hsl(var(--neon-blue))] to-[hsl(var(--neon-purple))] text-background font-bold hover:opacity-90 shadow-xl shadow-primary/40 hover:shadow-2xl hover:shadow-primary/50 hover:-translate-y-0.5",
+        hero: "bg-gradient-to-r from-[hsl(var(--neon-cyan))] via-[hsl(var(--neon-blue))] to-[hsl(var(--neon-purple))] text-foreground font-bold hover:opacity-90 shadow-xl shadow-primary/40 hover:shadow-2xl hover:shadow-primary/50 hover:-translate-y-0.5",
       },
       size: {
         default: "h-10 px-4 py-2",
