@@ -1,8 +1,29 @@
 import { motion } from "framer-motion";
 import { useInView } from "framer-motion";
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { MapPin, Globe, Heart, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+
+interface AboutSettings {
+  name: string;
+  title: string;
+  bio1: string;
+  bio2: string;
+  profileLocation: string;
+  languages: string;
+  interests: string;
+}
+
+const defaultSettings: AboutSettings = {
+  name: "Tanaka Petros Dongo",
+  title: "Technologist & Innovator",
+  bio1: "I'm Tanaka Petros Dongo, a passionate technologist and innovator dedicated to pushing the boundaries of what's possible. My journey spans across hardware prototyping, software development, and cutting-edge research.",
+  bio2: "With a strong foundation in engineering and a creative mindset, I build solutions that bridge the gap between complex technology and real-world applications. I believe in the power of community, collaboration, and continuous learning.",
+  profileLocation: "Global Citizen",
+  languages: "English, Shona, French",
+  interests: "AI, IoT, Robotics, Research",
+};
 
 const timeline = [
   { year: "2018", title: "Started Programming Journey", description: "Began learning Python and web development" },
@@ -13,15 +34,31 @@ const timeline = [
   { year: "2023", title: "Expanding Impact", description: "Mentoring others and expanding research collaborations" },
 ];
 
-const profileInfo = [
-  { icon: MapPin, label: "Location", value: "Global Citizen" },
-  { icon: Globe, label: "Languages", value: "English, Shona, French" },
-  { icon: Heart, label: "Interests", value: "AI, IoT, Robotics, Research" },
-];
-
 export const About = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
+  const [settings, setSettings] = useState<AboutSettings>(defaultSettings);
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      const { data } = await supabase
+        .from('site_settings')
+        .select('value')
+        .eq('key', 'about_info')
+        .maybeSingle();
+      
+      if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
+        setSettings({ ...defaultSettings, ...(data.value as unknown as AboutSettings) });
+      }
+    };
+    fetchSettings();
+  }, []);
+
+  const profileInfo = [
+    { icon: MapPin, label: "Location", value: settings.profileLocation },
+    { icon: Globe, label: "Languages", value: settings.languages },
+    { icon: Heart, label: "Interests", value: settings.interests },
+  ];
 
   return (
     <section id="about" className="py-24 relative" ref={ref}>
@@ -53,15 +90,10 @@ export const About = () => {
                 Who I Am
               </h3>
               <p className="text-muted-foreground leading-relaxed mb-6">
-                I'm Tanaka Petros Dongo, a passionate technologist and innovator dedicated 
-                to pushing the boundaries of what's possible. My journey spans across 
-                hardware prototyping, software development, and cutting-edge research.
+                {settings.bio1}
               </p>
               <p className="text-muted-foreground leading-relaxed mb-8">
-                With a strong foundation in engineering and a creative mindset, I build 
-                solutions that bridge the gap between complex technology and real-world 
-                applications. I believe in the power of community, collaboration, and 
-                continuous learning.
+                {settings.bio2}
               </p>
 
               {/* Profile Info */}
