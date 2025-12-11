@@ -13,6 +13,7 @@ interface AboutSettings {
   profileLocation: string;
   languages: string;
   interests: string;
+  profilePhoto: string;
 }
 
 interface TimelineEvent {
@@ -31,6 +32,7 @@ const defaultSettings: AboutSettings = {
   profileLocation: "Global Citizen",
   languages: "English, Shona, French",
   interests: "AI, IoT, Robotics, Research",
+  profilePhoto: "",
 };
 
 const defaultTimeline: TimelineEvent[] = [

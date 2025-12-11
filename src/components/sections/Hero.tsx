@@ -1,8 +1,64 @@
 import { motion } from "framer-motion";
 import { ArrowDown, Github, Linkedin, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+
+interface HeroSettings {
+  name: string;
+  profilePhoto: string;
+  github: string;
+  linkedin: string;
+  email: string;
+}
+
+const defaultSettings: HeroSettings = {
+  name: "Tanaka Petros Dongo",
+  profilePhoto: "",
+  github: "https://github.com",
+  linkedin: "https://linkedin.com",
+  email: "tanaka@example.com",
+};
 
 export const Hero = () => {
+  const [settings, setSettings] = useState<HeroSettings>(defaultSettings);
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      // Fetch about info for name and profile photo
+      const { data: aboutData } = await supabase
+        .from('site_settings')
+        .select('value')
+        .eq('key', 'about_info')
+        .maybeSingle();
+      
+      // Fetch contact info for social links
+      const { data: contactData } = await supabase
+        .from('site_settings')
+        .select('value')
+        .eq('key', 'contact_info')
+        .maybeSingle();
+
+      const newSettings = { ...defaultSettings };
+      
+      if (aboutData?.value && typeof aboutData.value === 'object' && !Array.isArray(aboutData.value)) {
+        const about = aboutData.value as Record<string, string>;
+        if (about.name) newSettings.name = about.name;
+        if (about.profilePhoto) newSettings.profilePhoto = about.profilePhoto;
+      }
+
+      if (contactData?.value && typeof contactData.value === 'object' && !Array.isArray(contactData.value)) {
+        const contact = contactData.value as Record<string, string>;
+        if (contact.github) newSettings.github = contact.github;
+        if (contact.linkedin) newSettings.linkedin = contact.linkedin;
+        if (contact.email) newSettings.email = contact.email;
+      }
+
+      setSettings(newSettings);
+    };
+    fetchSettings();
+  }, []);
+
   return (
     <section
       id="home"
@@ -26,9 +82,19 @@ export const Hero = () => {
             className="mb-8"
           >
             <div className="w-40 h-40 mx-auto rounded-full gradient-border p-1 glow-box">
-              <div className="w-full h-full rounded-full bg-gradient-to-br from-neon-orange/20 to-neon-red/20 flex items-center justify-center overflow-hidden">
-                <span className="font-display text-5xl font-bold gradient-text">TPD</span>
-              </div>
+              {settings.profilePhoto ? (
+                <img 
+                  src={settings.profilePhoto} 
+                  alt={settings.name}
+                  className="w-full h-full rounded-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full rounded-full bg-gradient-to-br from-neon-orange/20 to-neon-red/20 flex items-center justify-center overflow-hidden">
+                  <span className="font-display text-5xl font-bold gradient-text">
+                    {settings.name.split(' ').map(n => n[0]).join('').slice(0, 3)}
+                  </span>
+                </div>
+              )}
             </div>
           </motion.div>
 
@@ -39,7 +105,7 @@ export const Hero = () => {
             transition={{ delay: 0.2 }}
             className="font-display text-4xl sm:text-5xl md:text-7xl font-bold mb-4"
           >
-            <span className="gradient-text">Tanaka Petros Dongo</span>
+            <span className="gradient-text">{settings.name}</span>
           </motion.h1>
 
           {/* Tagline */}
@@ -93,17 +159,17 @@ export const Hero = () => {
             className="flex gap-4 justify-center"
           >
             <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/20 hover:text-primary" asChild>
-              <a href="https://github.com" target="_blank" rel="noopener noreferrer">
+              <a href={settings.github} target="_blank" rel="noopener noreferrer">
                 <Github className="h-5 w-5" />
               </a>
             </Button>
             <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/20 hover:text-primary" asChild>
-              <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer">
+              <a href={settings.linkedin} target="_blank" rel="noopener noreferrer">
                 <Linkedin className="h-5 w-5" />
               </a>
             </Button>
             <Button variant="ghost" size="icon" className="rounded-full hover:bg-primary/20 hover:text-primary" asChild>
-              <a href="mailto:tanaka@example.com">
+              <a href={`mailto:${settings.email}`}>
                 <Mail className="h-5 w-5" />
               </a>
             </Button>
