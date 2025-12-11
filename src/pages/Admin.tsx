@@ -26,6 +26,16 @@ interface ContactSettings {
   facebook: string;
 }
 
+interface AboutSettings {
+  name: string;
+  title: string;
+  bio1: string;
+  bio2: string;
+  profileLocation: string;
+  languages: string;
+  interests: string;
+}
+
 interface Project {
   id: string;
   title: string;
@@ -116,6 +126,15 @@ const Admin = () => {
     instagram: '',
     facebook: '',
   });
+  const [aboutSettings, setAboutSettings] = useState<AboutSettings>({
+    name: '',
+    title: '',
+    bio1: '',
+    bio2: '',
+    profileLocation: '',
+    languages: '',
+    interests: '',
+  });
   
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -154,9 +173,13 @@ const Admin = () => {
       const { data } = await supabase.from('goals').select('*').order('created_at', { ascending: false });
       setGoals(data || []);
     } else if (activeTab === 'settings') {
-      const { data } = await supabase.from('site_settings').select('*').eq('key', 'contact_info').maybeSingle();
-      if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
-        setContactSettings(data.value as unknown as ContactSettings);
+      const { data: contactData } = await supabase.from('site_settings').select('*').eq('key', 'contact_info').maybeSingle();
+      if (contactData?.value && typeof contactData.value === 'object' && !Array.isArray(contactData.value)) {
+        setContactSettings(contactData.value as unknown as ContactSettings);
+      }
+      const { data: aboutData } = await supabase.from('site_settings').select('*').eq('key', 'about_info').maybeSingle();
+      if (aboutData?.value && typeof aboutData.value === 'object' && !Array.isArray(aboutData.value)) {
+        setAboutSettings(aboutData.value as unknown as AboutSettings);
       }
     }
   };
@@ -637,100 +660,200 @@ const Admin = () => {
           ))}
 
           {activeTab === 'settings' && isAdmin && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-6">
-              <h2 className="font-display text-lg font-semibold mb-6 gradient-text">Contact Information</h2>
-              <div className="grid gap-4">
-                <div className="grid md:grid-cols-2 gap-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+              {/* About Me Section */}
+              <div className="glass-card p-6">
+                <h2 className="font-display text-lg font-semibold mb-6 gradient-text">About Me</h2>
+                <div className="grid gap-4">
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Full Name</label>
+                      <Input 
+                        placeholder="Your Name" 
+                        value={aboutSettings.name} 
+                        onChange={(e) => setAboutSettings({ ...aboutSettings, name: e.target.value })} 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Title/Role</label>
+                      <Input 
+                        placeholder="e.g., Software Engineer, Designer" 
+                        value={aboutSettings.title} 
+                        onChange={(e) => setAboutSettings({ ...aboutSettings, title: e.target.value })} 
+                      />
+                    </div>
+                  </div>
                   <div>
-                    <label className="block text-sm font-medium mb-2">Email</label>
-                    <Input 
-                      placeholder="your@email.com" 
-                      value={contactSettings.email} 
-                      onChange={(e) => setContactSettings({ ...contactSettings, email: e.target.value })} 
+                    <label className="block text-sm font-medium mb-2">Bio Paragraph 1</label>
+                    <Textarea 
+                      placeholder="Tell your story..." 
+                      value={aboutSettings.bio1} 
+                      onChange={(e) => setAboutSettings({ ...aboutSettings, bio1: e.target.value })}
+                      className="min-h-[100px]"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-2">Phone</label>
-                    <Input 
-                      placeholder="+1 234 567 890" 
-                      value={contactSettings.phone} 
-                      onChange={(e) => setContactSettings({ ...contactSettings, phone: e.target.value })} 
+                    <label className="block text-sm font-medium mb-2">Bio Paragraph 2</label>
+                    <Textarea 
+                      placeholder="More about your skills and values..." 
+                      value={aboutSettings.bio2} 
+                      onChange={(e) => setAboutSettings({ ...aboutSettings, bio2: e.target.value })}
+                      className="min-h-[100px]"
                     />
                   </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Location</label>
-                  <Input 
-                    placeholder="City, Country" 
-                    value={contactSettings.location} 
-                    onChange={(e) => setContactSettings({ ...contactSettings, location: e.target.value })} 
-                  />
-                </div>
-                
-                <h3 className="font-semibold mt-4 pt-4 border-t border-border">Social Links</h3>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-2">GitHub URL</label>
-                    <Input 
-                      placeholder="https://github.com/username" 
-                      value={contactSettings.github} 
-                      onChange={(e) => setContactSettings({ ...contactSettings, github: e.target.value })} 
-                    />
+                  <div className="grid md:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Location</label>
+                      <Input 
+                        placeholder="e.g., Global Citizen" 
+                        value={aboutSettings.profileLocation} 
+                        onChange={(e) => setAboutSettings({ ...aboutSettings, profileLocation: e.target.value })} 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Languages</label>
+                      <Input 
+                        placeholder="e.g., English, French" 
+                        value={aboutSettings.languages} 
+                        onChange={(e) => setAboutSettings({ ...aboutSettings, languages: e.target.value })} 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Interests</label>
+                      <Input 
+                        placeholder="e.g., AI, Robotics" 
+                        value={aboutSettings.interests} 
+                        onChange={(e) => setAboutSettings({ ...aboutSettings, interests: e.target.value })} 
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">LinkedIn URL</label>
-                    <Input 
-                      placeholder="https://linkedin.com/in/username" 
-                      value={contactSettings.linkedin} 
-                      onChange={(e) => setContactSettings({ ...contactSettings, linkedin: e.target.value })} 
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Instagram URL</label>
-                    <Input 
-                      placeholder="https://instagram.com/username" 
-                      value={contactSettings.instagram} 
-                      onChange={(e) => setContactSettings({ ...contactSettings, instagram: e.target.value })} 
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-2">Facebook URL</label>
-                    <Input 
-                      placeholder="https://facebook.com/username" 
-                      value={contactSettings.facebook} 
-                      onChange={(e) => setContactSettings({ ...contactSettings, facebook: e.target.value })} 
-                    />
-                  </div>
-                </div>
-                
-                <Button 
-                  className="bg-primary text-primary-foreground mt-4" 
-                  onClick={async () => {
-                    try {
-                      const { data: existing } = await supabase
-                        .from('site_settings')
-                        .select('id')
-                        .eq('key', 'contact_info')
-                        .maybeSingle();
-                      
-                      if (existing) {
-                        await supabase
+                  <Button 
+                    className="bg-primary text-primary-foreground mt-2" 
+                    onClick={async () => {
+                      try {
+                        const { data: existing } = await supabase
                           .from('site_settings')
-                          .update({ value: JSON.parse(JSON.stringify(contactSettings)) })
-                          .eq('key', 'contact_info');
-                      } else {
-                        await supabase
-                          .from('site_settings')
-                          .insert([{ key: 'contact_info', value: JSON.parse(JSON.stringify(contactSettings)) }]);
+                          .select('id')
+                          .eq('key', 'about_info')
+                          .maybeSingle();
+                        
+                        if (existing) {
+                          await supabase
+                            .from('site_settings')
+                            .update({ value: JSON.parse(JSON.stringify(aboutSettings)) })
+                            .eq('key', 'about_info');
+                        } else {
+                          await supabase
+                            .from('site_settings')
+                            .insert([{ key: 'about_info', value: JSON.parse(JSON.stringify(aboutSettings)) }]);
+                        }
+                        toast.success('About Me saved!');
+                      } catch (error) {
+                        toast.error('Failed to save About Me');
                       }
-                      toast.success('Settings saved!');
-                    } catch (error) {
-                      toast.error('Failed to save settings');
-                    }
-                  }}
-                >
-                  <Save className="h-4 w-4 mr-2" /> Save Settings
-                </Button>
+                    }}
+                  >
+                    <Save className="h-4 w-4 mr-2" /> Save About Me
+                  </Button>
+                </div>
+              </div>
+
+              {/* Contact Information Section */}
+              <div className="glass-card p-6">
+                <h2 className="font-display text-lg font-semibold mb-6 gradient-text">Contact Information</h2>
+                <div className="grid gap-4">
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Email</label>
+                      <Input 
+                        placeholder="your@email.com" 
+                        value={contactSettings.email} 
+                        onChange={(e) => setContactSettings({ ...contactSettings, email: e.target.value })} 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Phone</label>
+                      <Input 
+                        placeholder="+1 234 567 890" 
+                        value={contactSettings.phone} 
+                        onChange={(e) => setContactSettings({ ...contactSettings, phone: e.target.value })} 
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Location</label>
+                    <Input 
+                      placeholder="City, Country" 
+                      value={contactSettings.location} 
+                      onChange={(e) => setContactSettings({ ...contactSettings, location: e.target.value })} 
+                    />
+                  </div>
+                  
+                  <h3 className="font-semibold mt-4 pt-4 border-t border-border">Social Links</h3>
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">GitHub URL</label>
+                      <Input 
+                        placeholder="https://github.com/username" 
+                        value={contactSettings.github} 
+                        onChange={(e) => setContactSettings({ ...contactSettings, github: e.target.value })} 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">LinkedIn URL</label>
+                      <Input 
+                        placeholder="https://linkedin.com/in/username" 
+                        value={contactSettings.linkedin} 
+                        onChange={(e) => setContactSettings({ ...contactSettings, linkedin: e.target.value })} 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Instagram URL</label>
+                      <Input 
+                        placeholder="https://instagram.com/username" 
+                        value={contactSettings.instagram} 
+                        onChange={(e) => setContactSettings({ ...contactSettings, instagram: e.target.value })} 
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Facebook URL</label>
+                      <Input 
+                        placeholder="https://facebook.com/username" 
+                        value={contactSettings.facebook} 
+                        onChange={(e) => setContactSettings({ ...contactSettings, facebook: e.target.value })} 
+                      />
+                    </div>
+                  </div>
+                  
+                  <Button 
+                    className="bg-primary text-primary-foreground mt-2" 
+                    onClick={async () => {
+                      try {
+                        const { data: existing } = await supabase
+                          .from('site_settings')
+                          .select('id')
+                          .eq('key', 'contact_info')
+                          .maybeSingle();
+                        
+                        if (existing) {
+                          await supabase
+                            .from('site_settings')
+                            .update({ value: JSON.parse(JSON.stringify(contactSettings)) })
+                            .eq('key', 'contact_info');
+                        } else {
+                          await supabase
+                            .from('site_settings')
+                            .insert([{ key: 'contact_info', value: JSON.parse(JSON.stringify(contactSettings)) }]);
+                        }
+                        toast.success('Contact info saved!');
+                      } catch (error) {
+                        toast.error('Failed to save contact info');
+                      }
+                    }}
+                  >
+                    <Save className="h-4 w-4 mr-2" /> Save Contact Info
+                  </Button>
+                </div>
               </div>
             </motion.div>
           )}
