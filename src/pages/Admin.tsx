@@ -10,11 +10,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { 
   Plus, Trash2, Edit2, Save, X, LogOut, 
-  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings
+  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock
 } from 'lucide-react';
 import ImageUpload from '@/components/admin/ImageUpload';
 
-type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'settings';
+type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'timeline' | 'settings';
 
 interface ContactSettings {
   email: string;
@@ -105,6 +105,14 @@ interface Goal {
   priority: string | null;
 }
 
+interface TimelineEvent {
+  id: string;
+  year: string;
+  title: string;
+  description: string | null;
+  sort_order: number | null;
+}
+
 const Admin = () => {
   const { user, isAdmin, loading, signOut } = useAuth();
   const navigate = useNavigate();
@@ -117,6 +125,7 @@ const Admin = () => {
   const [workExperience, setWorkExperience] = useState<WorkExperience[]>([]);
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([]);
   const [contactSettings, setContactSettings] = useState<ContactSettings>({
     email: '',
     phone: '',
@@ -172,6 +181,9 @@ const Admin = () => {
     } else if (activeTab === 'goals') {
       const { data } = await supabase.from('goals').select('*').order('created_at', { ascending: false });
       setGoals(data || []);
+    } else if (activeTab === 'timeline') {
+      const { data } = await supabase.from('timeline_events').select('*').order('sort_order', { ascending: true });
+      setTimelineEvents(data || []);
     } else if (activeTab === 'settings') {
       const { data: contactData } = await supabase.from('site_settings').select('*').eq('key', 'contact_info').maybeSingle();
       if (contactData?.value && typeof contactData.value === 'object' && !Array.isArray(contactData.value)) {
@@ -282,6 +294,18 @@ const Admin = () => {
         } else {
           await supabase.from('goals').insert(data);
         }
+      } else if (activeTab === 'timeline') {
+        const data = {
+          year: formData.year as string,
+          title: formData.title as string,
+          description: formData.description as string,
+          sort_order: Number(formData.sort_order) || 0,
+        };
+        if (editingId) {
+          await supabase.from('timeline_events').update(data).eq('id', editingId);
+        } else {
+          await supabase.from('timeline_events').insert(data);
+        }
       }
       
       toast.success(editingId ? 'Updated!' : 'Added!');
@@ -294,7 +318,7 @@ const Admin = () => {
     }
   };
 
-  const handleDelete = async (id: string, table: 'projects' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience' | 'blog_posts' | 'goals') => {
+  const handleDelete = async (id: string, table: 'projects' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience' | 'blog_posts' | 'goals' | 'timeline_events') => {
     if (!confirm('Are you sure?')) return;
     try {
       await supabase.from(table).delete().eq('id', id);
@@ -305,7 +329,7 @@ const Admin = () => {
     }
   };
 
-  const handleEdit = (item: Project | Achievement | Skill | VolunteerWork | WorkExperience | BlogPost | Goal) => {
+  const handleEdit = (item: Project | Achievement | Skill | VolunteerWork | WorkExperience | BlogPost | Goal | TimelineEvent) => {
     setEditingId(item.id);
     if ('tech_stack' in item) {
       setFormData({ ...item, tech_stack: item.tech_stack?.join(', ') || '' });
@@ -340,6 +364,7 @@ const Admin = () => {
     { id: 'experience' as Tab, label: 'Experience', icon: Building2 },
     { id: 'blog' as Tab, label: 'Blog', icon: FileText },
     { id: 'goals' as Tab, label: 'Goals', icon: Target },
+    { id: 'timeline' as Tab, label: 'Timeline', icon: Clock },
     { id: 'settings' as Tab, label: 'Settings', icon: Settings },
   ];
 
@@ -352,6 +377,7 @@ const Admin = () => {
       experience: 'work experience',
       blog: 'blog post',
       goals: 'goal',
+      timeline: 'timeline event',
       settings: 'settings',
     };
     return labels[activeTab];
@@ -521,6 +547,15 @@ const Admin = () => {
                 </>
               )}
 
+              {activeTab === 'timeline' && (
+                <>
+                  <Input placeholder="Year (e.g., 2024)" value={(formData.year as string) || ''} onChange={(e) => setFormData({ ...formData, year: e.target.value })} />
+                  <Input placeholder="Title" value={(formData.title as string) || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
+                  <Textarea placeholder="Description" value={(formData.description as string) || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
+                  <Input type="number" placeholder="Sort Order (lower = earlier)" value={(formData.sort_order as number) || 0} onChange={(e) => setFormData({ ...formData, sort_order: e.target.value })} />
+                </>
+              )}
+
               <Button className="bg-primary text-primary-foreground" onClick={handleSave}>
                 <Save className="h-4 w-4 mr-2" /> Save
               </Button>
@@ -654,6 +689,24 @@ const Admin = () => {
                 <div className="flex gap-2">
                   <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
                   <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'goals')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
+              )}
+            </motion.div>
+          ))}
+
+          {activeTab === 'timeline' && timelineEvents.map((item) => (
+            <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-primary font-display font-semibold">{item.year}</span>
+                  <h3 className="font-semibold text-foreground">{item.title}</h3>
+                </div>
+                <p className="text-sm text-muted-foreground">{item.description}</p>
+              </div>
+              {isAdmin && (
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'timeline_events')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                 </div>
               )}
             </motion.div>
@@ -864,7 +917,8 @@ const Admin = () => {
             (activeTab === 'volunteer' && volunteerWork.length === 0) ||
             (activeTab === 'experience' && workExperience.length === 0) ||
             (activeTab === 'blog' && blogPosts.length === 0) ||
-            (activeTab === 'goals' && goals.length === 0)) && (
+            (activeTab === 'goals' && goals.length === 0) ||
+            (activeTab === 'timeline' && timelineEvents.length === 0)) && (
             <div className="text-center py-12 text-muted-foreground">
               No {getTabLabel()}s yet. {isAdmin && 'Click "Add" to create one.'}
             </div>
