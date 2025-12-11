@@ -1,30 +1,67 @@
 import { motion } from "framer-motion";
 import { useInView } from "framer-motion";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { Send, Mail, MapPin, Phone, Github, Linkedin, Instagram, Facebook } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
-const contactInfo = [
-  { icon: Mail, label: "Email", value: "tanaka@example.com", href: "mailto:tanaka@example.com" },
-  { icon: MapPin, label: "Location", value: "Available Globally", href: "#" },
-  { icon: Phone, label: "Phone", value: "+1 234 567 890", href: "tel:+1234567890" },
-];
+interface ContactSettings {
+  email: string;
+  phone: string;
+  location: string;
+  github: string;
+  linkedin: string;
+  instagram: string;
+  facebook: string;
+}
 
-const socialLinks = [
-  { icon: Github, label: "GitHub", href: "https://github.com" },
-  { icon: Linkedin, label: "LinkedIn", href: "https://linkedin.com" },
-  { icon: Instagram, label: "Instagram", href: "https://instagram.com" },
-  { icon: Facebook, label: "Facebook", href: "https://facebook.com" },
-];
+const defaultSettings: ContactSettings = {
+  email: "tanaka@example.com",
+  phone: "+1 234 567 890",
+  location: "Available Globally",
+  github: "https://github.com",
+  linkedin: "https://linkedin.com",
+  instagram: "https://instagram.com",
+  facebook: "https://facebook.com",
+};
 
 export const Contact = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
   const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [settings, setSettings] = useState<ContactSettings>(defaultSettings);
+
+  useEffect(() => {
+    const fetchSettings = async () => {
+      const { data } = await supabase
+        .from('site_settings')
+        .select('value')
+        .eq('key', 'contact_info')
+        .maybeSingle();
+      
+      if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
+        setSettings({ ...defaultSettings, ...(data.value as unknown as ContactSettings) });
+      }
+    };
+    fetchSettings();
+  }, []);
+
+  const contactInfo = [
+    { icon: Mail, label: "Email", value: settings.email, href: `mailto:${settings.email}` },
+    { icon: MapPin, label: "Location", value: settings.location, href: "#" },
+    { icon: Phone, label: "Phone", value: settings.phone, href: `tel:${settings.phone.replace(/\s/g, '')}` },
+  ];
+
+  const socialLinks = [
+    { icon: Github, label: "GitHub", href: settings.github },
+    { icon: Linkedin, label: "LinkedIn", href: settings.linkedin },
+    { icon: Instagram, label: "Instagram", href: settings.instagram },
+    { icon: Facebook, label: "Facebook", href: settings.facebook },
+  ].filter(link => link.href);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
