@@ -15,6 +15,14 @@ interface AboutSettings {
   interests: string;
 }
 
+interface TimelineEvent {
+  id: string;
+  year: string;
+  title: string;
+  description: string | null;
+  sort_order: number | null;
+}
+
 const defaultSettings: AboutSettings = {
   name: "Tanaka Petros Dongo",
   title: "Technologist & Innovator",
@@ -25,33 +33,45 @@ const defaultSettings: AboutSettings = {
   interests: "AI, IoT, Robotics, Research",
 };
 
-const timeline = [
-  { year: "2018", title: "Started Programming Journey", description: "Began learning Python and web development" },
-  { year: "2019", title: "First Hardware Project", description: "Built my first Arduino-based automation system" },
-  { year: "2020", title: "Research Initiation", description: "Started contributing to academic research projects" },
-  { year: "2021", title: "Leadership Roles", description: "Led multiple tech teams and community initiatives" },
-  { year: "2022", title: "Major Project Launch", description: "Launched first startup prototype and won hackathons" },
-  { year: "2023", title: "Expanding Impact", description: "Mentoring others and expanding research collaborations" },
+const defaultTimeline: TimelineEvent[] = [
+  { id: '1', year: "2018", title: "Started Programming Journey", description: "Began learning Python and web development", sort_order: 0 },
+  { id: '2', year: "2019", title: "First Hardware Project", description: "Built my first Arduino-based automation system", sort_order: 1 },
+  { id: '3', year: "2020", title: "Research Initiation", description: "Started contributing to academic research projects", sort_order: 2 },
+  { id: '4', year: "2021", title: "Leadership Roles", description: "Led multiple tech teams and community initiatives", sort_order: 3 },
+  { id: '5', year: "2022", title: "Major Project Launch", description: "Launched first startup prototype and won hackathons", sort_order: 4 },
+  { id: '6', year: "2023", title: "Expanding Impact", description: "Mentoring others and expanding research collaborations", sort_order: 5 },
 ];
 
 export const About = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
   const [settings, setSettings] = useState<AboutSettings>(defaultSettings);
+  const [timeline, setTimeline] = useState<TimelineEvent[]>(defaultTimeline);
 
   useEffect(() => {
-    const fetchSettings = async () => {
-      const { data } = await supabase
+    const fetchData = async () => {
+      // Fetch about settings
+      const { data: aboutData } = await supabase
         .from('site_settings')
         .select('value')
         .eq('key', 'about_info')
         .maybeSingle();
       
-      if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
-        setSettings({ ...defaultSettings, ...(data.value as unknown as AboutSettings) });
+      if (aboutData?.value && typeof aboutData.value === 'object' && !Array.isArray(aboutData.value)) {
+        setSettings({ ...defaultSettings, ...(aboutData.value as unknown as AboutSettings) });
+      }
+
+      // Fetch timeline events
+      const { data: timelineData } = await supabase
+        .from('timeline_events')
+        .select('*')
+        .order('sort_order', { ascending: true });
+      
+      if (timelineData && timelineData.length > 0) {
+        setTimeline(timelineData);
       }
     };
-    fetchSettings();
+    fetchData();
   }, []);
 
   const profileInfo = [
@@ -139,7 +159,7 @@ export const About = () => {
 
               {timeline.map((item, index) => (
                 <motion.div
-                  key={item.year}
+                  key={item.id}
                   initial={{ opacity: 0, x: 20 }}
                   animate={isInView ? { opacity: 1, x: 0 } : {}}
                   transition={{ delay: 0.4 + index * 0.1 }}
