@@ -34,6 +34,7 @@ interface AboutSettings {
   profileLocation: string;
   languages: string;
   interests: string;
+  profilePhoto: string;
 }
 
 interface Project {
@@ -143,6 +144,7 @@ const Admin = () => {
     profileLocation: '',
     languages: '',
     interests: '',
+    profilePhoto: '',
   });
   
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -716,8 +718,16 @@ const Admin = () => {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
               {/* About Me Section */}
               <div className="glass-card p-6">
-                <h2 className="font-display text-lg font-semibold mb-6 gradient-text">About Me</h2>
+              <h2 className="font-display text-lg font-semibold mb-6 gradient-text">About Me</h2>
                 <div className="grid gap-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Profile Photo</label>
+                    <ImageUpload
+                      currentImageUrl={aboutSettings.profilePhoto || undefined}
+                      onImageUploaded={(url) => setAboutSettings({ ...aboutSettings, profilePhoto: url })}
+                      folder="profile"
+                    />
+                  </div>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium mb-2">Full Name</label>
