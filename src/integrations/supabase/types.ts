@@ -158,6 +158,7 @@ export type Database = {
       projects: {
         Row: {
           category: string | null
+          collaborators: Json | null
           created_at: string | null
           description: string | null
           featured: boolean | null
@@ -171,6 +172,7 @@ export type Database = {
         }
         Insert: {
           category?: string | null
+          collaborators?: Json | null
           created_at?: string | null
           description?: string | null
           featured?: boolean | null
@@ -184,6 +186,7 @@ export type Database = {
         }
         Update: {
           category?: string | null
+          collaborators?: Json | null
           created_at?: string | null
           description?: string | null
           featured?: boolean | null

@@ -37,6 +37,12 @@ interface AboutSettings {
   profilePhoto: string;
 }
 
+interface Collaborator {
+  name: string;
+  role?: string;
+  link?: string;
+}
+
 interface Project {
   id: string;
   title: string;
@@ -46,6 +52,7 @@ interface Project {
   github_url: string | null;
   live_url: string | null;
   image_url: string | null;
+  collaborators: Collaborator[] | null;
 }
 
 interface Achievement {
@@ -164,7 +171,11 @@ const Admin = () => {
   const fetchData = async () => {
     if (activeTab === 'projects') {
       const { data } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
-      setProjects(data || []);
+      const mappedData = (data || []).map(p => ({
+        ...p,
+        collaborators: (p.collaborators as unknown as Collaborator[]) || []
+      }));
+      setProjects(mappedData);
     } else if (activeTab === 'achievements') {
       const { data } = await supabase.from('achievements').select('*').order('created_at', { ascending: false });
       setAchievements(data || []);
@@ -201,6 +212,16 @@ const Admin = () => {
   const handleSave = async () => {
     try {
       if (activeTab === 'projects') {
+        // Parse collaborators from JSON string
+        let collaborators: Collaborator[] = [];
+        try {
+          if (formData.collaborators_json) {
+            collaborators = JSON.parse(formData.collaborators_json as string);
+          }
+        } catch {
+          collaborators = [];
+        }
+        
         const data = {
           title: formData.title as string,
           description: formData.description as string,
@@ -208,6 +229,8 @@ const Admin = () => {
           category: formData.category as string || 'Software',
           github_url: formData.github_url as string,
           live_url: formData.live_url as string,
+          image_url: formData.image_url as string || null,
+          collaborators: collaborators as unknown as null,
         };
         if (editingId) {
           await supabase.from('projects').update(data).eq('id', editingId);
@@ -334,7 +357,11 @@ const Admin = () => {
   const handleEdit = (item: Project | Achievement | Skill | VolunteerWork | WorkExperience | BlogPost | Goal | TimelineEvent) => {
     setEditingId(item.id);
     if ('tech_stack' in item) {
-      setFormData({ ...item, tech_stack: item.tech_stack?.join(', ') || '' });
+      setFormData({ 
+        ...item, 
+        tech_stack: item.tech_stack?.join(', ') || '',
+        collaborators_json: JSON.stringify(item.collaborators || [], null, 2)
+      });
     } else if ('skills' in item && item.skills) {
       setFormData({ ...item, skills: item.skills?.join(', ') || '' });
     } else if ('tags' in item && item.tags) {
@@ -449,9 +476,20 @@ const Admin = () => {
                   <Input placeholder="Title" value={(formData.title as string) || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
                   <Textarea placeholder="Description" value={(formData.description as string) || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
                   <Input placeholder="Tech Stack (comma separated)" value={(formData.tech_stack as string) || ''} onChange={(e) => setFormData({ ...formData, tech_stack: e.target.value })} />
-                  <Input placeholder="Category" value={(formData.category as string) || ''} onChange={(e) => setFormData({ ...formData, category: e.target.value })} />
+                  <Input placeholder="Category (e.g., Hardware, Software, Research)" value={(formData.category as string) || ''} onChange={(e) => setFormData({ ...formData, category: e.target.value })} />
                   <Input placeholder="GitHub URL" value={(formData.github_url as string) || ''} onChange={(e) => setFormData({ ...formData, github_url: e.target.value })} />
                   <Input placeholder="Live Demo URL" value={(formData.live_url as string) || ''} onChange={(e) => setFormData({ ...formData, live_url: e.target.value })} />
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-2 block">
+                      Collaborators (JSON format: [{"{"}"name": "Name", "role": "Role", "link": "URL"{"}"}])
+                    </label>
+                    <Textarea 
+                      placeholder='[{"name": "John Doe", "role": "Backend Developer", "link": "https://github.com/johndoe"}]'
+                      value={(formData.collaborators_json as string) || '[]'} 
+                      onChange={(e) => setFormData({ ...formData, collaborators_json: e.target.value })}
+                      rows={4}
+                    />
+                  </div>
                 </>
               )}
 
