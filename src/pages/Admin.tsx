@@ -10,11 +10,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { 
   Plus, Trash2, Edit2, Save, X, LogOut, 
-  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock
+  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles
 } from 'lucide-react';
 import ImageUpload from '@/components/admin/ImageUpload';
 
-type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'timeline' | 'settings';
+type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'timeline' | 'languages' | 'interests' | 'settings';
 
 interface ContactSettings {
   email: string;
@@ -32,8 +32,6 @@ interface AboutSettings {
   bio1: string;
   bio2: string;
   profileLocation: string;
-  languages: string;
-  interests: string;
   profilePhoto: string;
 }
 
@@ -121,6 +119,19 @@ interface TimelineEvent {
   sort_order: number | null;
 }
 
+interface Language {
+  id: string;
+  name: string;
+  fluency_level: string;
+  sort_order: number | null;
+}
+
+interface Interest {
+  id: string;
+  name: string;
+  sort_order: number | null;
+}
+
 const Admin = () => {
   const { user, isAdmin, loading, signOut } = useAuth();
   const navigate = useNavigate();
@@ -134,6 +145,8 @@ const Admin = () => {
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([]);
+  const [languages, setLanguages] = useState<Language[]>([]);
+  const [interests, setInterests] = useState<Interest[]>([]);
   const [contactSettings, setContactSettings] = useState<ContactSettings>({
     email: '',
     phone: '',
@@ -149,8 +162,6 @@ const Admin = () => {
     bio1: '',
     bio2: '',
     profileLocation: '',
-    languages: '',
-    interests: '',
     profilePhoto: '',
   });
   
@@ -197,6 +208,12 @@ const Admin = () => {
     } else if (activeTab === 'timeline') {
       const { data } = await supabase.from('timeline_events').select('*').order('sort_order', { ascending: true });
       setTimelineEvents(data || []);
+    } else if (activeTab === 'languages') {
+      const { data } = await supabase.from('languages').select('*').order('sort_order', { ascending: true });
+      setLanguages(data || []);
+    } else if (activeTab === 'interests') {
+      const { data } = await supabase.from('interests').select('*').order('sort_order', { ascending: true });
+      setInterests(data || []);
     } else if (activeTab === 'settings') {
       const { data: contactData } = await supabase.from('site_settings').select('*').eq('key', 'contact_info').maybeSingle();
       if (contactData?.value && typeof contactData.value === 'object' && !Array.isArray(contactData.value)) {
@@ -331,6 +348,27 @@ const Admin = () => {
         } else {
           await supabase.from('timeline_events').insert(data);
         }
+      } else if (activeTab === 'languages') {
+        const data = {
+          name: formData.name as string,
+          fluency_level: formData.fluency_level as string || 'Intermediate',
+          sort_order: Number(formData.sort_order) || 0,
+        };
+        if (editingId) {
+          await supabase.from('languages').update(data).eq('id', editingId);
+        } else {
+          await supabase.from('languages').insert(data);
+        }
+      } else if (activeTab === 'interests') {
+        const data = {
+          name: formData.name as string,
+          sort_order: Number(formData.sort_order) || 0,
+        };
+        if (editingId) {
+          await supabase.from('interests').update(data).eq('id', editingId);
+        } else {
+          await supabase.from('interests').insert(data);
+        }
       }
       
       toast.success(editingId ? 'Updated!' : 'Added!');
@@ -343,7 +381,7 @@ const Admin = () => {
     }
   };
 
-  const handleDelete = async (id: string, table: 'projects' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience' | 'blog_posts' | 'goals' | 'timeline_events') => {
+  const handleDelete = async (id: string, table: 'projects' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience' | 'blog_posts' | 'goals' | 'timeline_events' | 'languages' | 'interests') => {
     if (!confirm('Are you sure?')) return;
     try {
       await supabase.from(table).delete().eq('id', id);
@@ -354,7 +392,7 @@ const Admin = () => {
     }
   };
 
-  const handleEdit = (item: Project | Achievement | Skill | VolunteerWork | WorkExperience | BlogPost | Goal | TimelineEvent) => {
+  const handleEdit = (item: Project | Achievement | Skill | VolunteerWork | WorkExperience | BlogPost | Goal | TimelineEvent | Language | Interest) => {
     setEditingId(item.id);
     if ('tech_stack' in item) {
       setFormData({ 
@@ -394,6 +432,8 @@ const Admin = () => {
     { id: 'blog' as Tab, label: 'Blog', icon: FileText },
     { id: 'goals' as Tab, label: 'Goals', icon: Target },
     { id: 'timeline' as Tab, label: 'Timeline', icon: Clock },
+    { id: 'languages' as Tab, label: 'Languages', icon: Globe },
+    { id: 'interests' as Tab, label: 'Interests', icon: Sparkles },
     { id: 'settings' as Tab, label: 'Settings', icon: Settings },
   ];
 
@@ -407,6 +447,8 @@ const Admin = () => {
       blog: 'blog post',
       goals: 'goal',
       timeline: 'timeline event',
+      languages: 'language',
+      interests: 'interest',
       settings: 'settings',
     };
     return labels[activeTab];
@@ -596,6 +638,30 @@ const Admin = () => {
                 </>
               )}
 
+              {activeTab === 'languages' && (
+                <>
+                  <Input placeholder="Language name (e.g., English)" value={(formData.name as string) || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+                  <select
+                    value={(formData.fluency_level as string) || 'Intermediate'}
+                    onChange={(e) => setFormData({ ...formData, fluency_level: e.target.value })}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+                  >
+                    <option value="Native">Native</option>
+                    <option value="Fluent">Fluent</option>
+                    <option value="Intermediate">Intermediate</option>
+                    <option value="Basic">Basic</option>
+                  </select>
+                  <Input type="number" placeholder="Sort Order (lower = first)" value={(formData.sort_order as number) || 0} onChange={(e) => setFormData({ ...formData, sort_order: e.target.value })} />
+                </>
+              )}
+
+              {activeTab === 'interests' && (
+                <>
+                  <Input placeholder="Interest name (e.g., AI, Robotics)" value={(formData.name as string) || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+                  <Input type="number" placeholder="Sort Order (lower = first)" value={(formData.sort_order as number) || 0} onChange={(e) => setFormData({ ...formData, sort_order: e.target.value })} />
+                </>
+              )}
+
               <Button className="bg-primary text-primary-foreground" onClick={handleSave}>
                 <Save className="h-4 w-4 mr-2" /> Save
               </Button>
@@ -752,6 +818,46 @@ const Admin = () => {
             </motion.div>
           ))}
 
+          {activeTab === 'languages' && languages.map((item) => (
+            <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Globe className="h-5 w-5 text-primary" />
+                <div>
+                  <h3 className="font-semibold text-foreground">{item.name}</h3>
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${
+                    item.fluency_level === 'Native' ? 'bg-primary/20 text-primary' :
+                    item.fluency_level === 'Fluent' ? 'bg-green-500/20 text-green-400' :
+                    item.fluency_level === 'Intermediate' ? 'bg-yellow-500/20 text-yellow-400' :
+                    'bg-muted text-muted-foreground'
+                  }`}>
+                    {item.fluency_level}
+                  </span>
+                </div>
+              </div>
+              {isAdmin && (
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'languages')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
+              )}
+            </motion.div>
+          ))}
+
+          {activeTab === 'interests' && interests.map((item) => (
+            <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Sparkles className="h-5 w-5 text-primary" />
+                <h3 className="font-semibold text-foreground">{item.name}</h3>
+              </div>
+              {isAdmin && (
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'interests')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                </div>
+              )}
+            </motion.div>
+          ))}
+
           {activeTab === 'settings' && isAdmin && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
               {/* About Me Section */}
@@ -802,7 +908,7 @@ const Admin = () => {
                       className="min-h-[100px]"
                     />
                   </div>
-                  <div className="grid md:grid-cols-3 gap-4">
+                  <div className="grid md:grid-cols-1 gap-4">
                     <div>
                       <label className="block text-sm font-medium mb-2">Location</label>
                       <Input 
@@ -811,23 +917,10 @@ const Admin = () => {
                         onChange={(e) => setAboutSettings({ ...aboutSettings, profileLocation: e.target.value })} 
                       />
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-2">Languages</label>
-                      <Input 
-                        placeholder="e.g., English, French" 
-                        value={aboutSettings.languages} 
-                        onChange={(e) => setAboutSettings({ ...aboutSettings, languages: e.target.value })} 
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-2">Interests</label>
-                      <Input 
-                        placeholder="e.g., AI, Robotics" 
-                        value={aboutSettings.interests} 
-                        onChange={(e) => setAboutSettings({ ...aboutSettings, interests: e.target.value })} 
-                      />
-                    </div>
                   </div>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    💡 Languages and Interests can now be managed from their dedicated tabs above.
+                  </p>
                   <Button 
                     className="bg-primary text-primary-foreground mt-2" 
                     onClick={async () => {
@@ -966,7 +1059,9 @@ const Admin = () => {
             (activeTab === 'experience' && workExperience.length === 0) ||
             (activeTab === 'blog' && blogPosts.length === 0) ||
             (activeTab === 'goals' && goals.length === 0) ||
-            (activeTab === 'timeline' && timelineEvents.length === 0)) && (
+            (activeTab === 'timeline' && timelineEvents.length === 0) ||
+            (activeTab === 'languages' && languages.length === 0) ||
+            (activeTab === 'interests' && interests.length === 0)) && (
             <div className="text-center py-12 text-muted-foreground">
               No {getTabLabel()}s yet. {isAdmin && 'Click "Add" to create one.'}
             </div>
