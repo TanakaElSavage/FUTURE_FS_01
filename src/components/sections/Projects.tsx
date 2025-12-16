@@ -112,21 +112,23 @@ export const Projects = () => {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.9 }}
               transition={{ duration: 0.3, delay: index * 0.1 }}
-              className="glass-card rounded-2xl overflow-hidden card-hover group"
+              whileHover={{ y: -8, transition: { duration: 0.3 } }}
+              className="glass-card rounded-2xl overflow-hidden group hover:shadow-2xl hover:shadow-primary/20 transition-all duration-500 hover:border-primary/50"
             >
               {/* Project Image */}
               <div className="h-48 bg-gradient-to-br from-secondary to-background flex items-center justify-center relative overflow-hidden">
-                <div className="absolute inset-0 tech-grid opacity-30" />
+                <div className="absolute inset-0 tech-grid opacity-30 group-hover:opacity-50 transition-opacity duration-500" />
                 {project.image_url ? (
                   <img
                     src={project.image_url}
                     alt={project.title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                    className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-125"
                   />
                 ) : (
-                  <Folder className="h-16 w-16 text-muted-foreground relative z-10 group-hover:scale-110 transition-transform duration-300" />
+                  <Folder className="h-16 w-16 text-muted-foreground relative z-10 transition-all duration-500 group-hover:scale-125 group-hover:text-primary" />
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-card via-card/50 to-transparent opacity-60 group-hover:opacity-80 transition-opacity duration-500" />
+                <div className="absolute inset-0 bg-primary/0 group-hover:bg-primary/10 transition-colors duration-500" />
               </div>
 
               {/* Content */}
