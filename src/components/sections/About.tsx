@@ -11,8 +11,6 @@ interface AboutSettings {
   bio1: string;
   bio2: string;
   profileLocation: string;
-  languages: string;
-  interests: string;
   profilePhoto: string;
 }
 
@@ -24,14 +22,25 @@ interface TimelineEvent {
   sort_order: number | null;
 }
 
+interface Language {
+  id: string;
+  name: string;
+  fluency_level: string;
+  sort_order: number | null;
+}
+
+interface Interest {
+  id: string;
+  name: string;
+  sort_order: number | null;
+}
+
 const defaultSettings: AboutSettings = {
   name: "Tanaka Petros Dongo",
   title: "Technologist & Innovator",
   bio1: "I'm Tanaka Petros Dongo, a passionate technologist and innovator dedicated to pushing the boundaries of what's possible. My journey spans across hardware prototyping, software development, and cutting-edge research.",
   bio2: "With a strong foundation in engineering and a creative mindset, I build solutions that bridge the gap between complex technology and real-world applications. I believe in the power of community, collaboration, and continuous learning.",
   profileLocation: "Global Citizen",
-  languages: "English, Shona, French",
-  interests: "AI, IoT, Robotics, Research",
   profilePhoto: "",
 };
 
@@ -44,11 +53,20 @@ const defaultTimeline: TimelineEvent[] = [
   { id: '6', year: "2023", title: "Expanding Impact", description: "Mentoring others and expanding research collaborations", sort_order: 5 },
 ];
 
+const fluencyColors: Record<string, string> = {
+  'Native': 'bg-primary/20 text-primary',
+  'Fluent': 'bg-green-500/20 text-green-400',
+  'Intermediate': 'bg-yellow-500/20 text-yellow-400',
+  'Basic': 'bg-muted text-muted-foreground',
+};
+
 export const About = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
   const [settings, setSettings] = useState<AboutSettings>(defaultSettings);
   const [timeline, setTimeline] = useState<TimelineEvent[]>(defaultTimeline);
+  const [languages, setLanguages] = useState<Language[]>([]);
+  const [interests, setInterests] = useState<Interest[]>([]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -72,15 +90,29 @@ export const About = () => {
       if (timelineData && timelineData.length > 0) {
         setTimeline(timelineData);
       }
+
+      // Fetch languages
+      const { data: languagesData } = await supabase
+        .from('languages')
+        .select('*')
+        .order('sort_order', { ascending: true });
+      
+      if (languagesData) {
+        setLanguages(languagesData);
+      }
+
+      // Fetch interests
+      const { data: interestsData } = await supabase
+        .from('interests')
+        .select('*')
+        .order('sort_order', { ascending: true });
+      
+      if (interestsData) {
+        setInterests(interestsData);
+      }
     };
     fetchData();
   }, []);
-
-  const profileInfo = [
-    { icon: MapPin, label: "Location", value: settings.profileLocation },
-    { icon: Globe, label: "Languages", value: settings.languages },
-    { icon: Heart, label: "Interests", value: settings.interests },
-  ];
 
   return (
     <section id="about" className="py-24 relative" ref={ref}>
@@ -120,23 +152,80 @@ export const About = () => {
 
               {/* Profile Info */}
               <div className="grid gap-4 mb-8">
-                {profileInfo.map((item, index) => (
-                  <motion.div
-                    key={item.label}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={isInView ? { opacity: 1, x: 0 } : {}}
-                    transition={{ delay: 0.3 + index * 0.1 }}
-                    className="flex items-center gap-4"
-                  >
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <item.icon className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm text-muted-foreground">{item.label}</p>
-                      <p className="font-medium">{item.value}</p>
-                    </div>
-                  </motion.div>
-                ))}
+                {/* Location */}
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={isInView ? { opacity: 1, x: 0 } : {}}
+                  transition={{ delay: 0.3 }}
+                  className="flex items-center gap-4"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <MapPin className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">Location</p>
+                    <p className="font-medium">{settings.profileLocation}</p>
+                  </div>
+                </motion.div>
+
+                {/* Languages with Fluency */}
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={isInView ? { opacity: 1, x: 0 } : {}}
+                  transition={{ delay: 0.4 }}
+                  className="flex items-start gap-4"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <Globe className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm text-muted-foreground mb-2">Languages</p>
+                    {languages.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {languages.map((lang) => (
+                          <span
+                            key={lang.id}
+                            className={`px-3 py-1 rounded-full text-sm font-medium ${fluencyColors[lang.fluency_level] || fluencyColors['Basic']}`}
+                          >
+                            {lang.name}
+                            <span className="ml-1 opacity-70 text-xs">({lang.fluency_level})</span>
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="font-medium">English, Shona, French</p>
+                    )}
+                  </div>
+                </motion.div>
+
+                {/* Interests */}
+                <motion.div
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={isInView ? { opacity: 1, x: 0 } : {}}
+                  transition={{ delay: 0.5 }}
+                  className="flex items-start gap-4"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <Heart className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm text-muted-foreground mb-2">Interests</p>
+                    {interests.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {interests.map((interest) => (
+                          <span
+                            key={interest.id}
+                            className="px-3 py-1 rounded-full text-sm font-medium bg-secondary text-foreground"
+                          >
+                            {interest.name}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="font-medium">AI, IoT, Robotics, Research</p>
+                    )}
+                  </div>
+                </motion.div>
               </div>
 
               <Button variant="glow" className="w-full sm:w-auto">
