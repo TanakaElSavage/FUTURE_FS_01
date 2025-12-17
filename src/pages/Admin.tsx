@@ -10,11 +10,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { 
   Plus, Trash2, Edit2, Save, X, LogOut, 
-  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles
+  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles, ClipboardList
 } from 'lucide-react';
 import ImageUpload from '@/components/admin/ImageUpload';
 
-type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'timeline' | 'languages' | 'interests' | 'settings';
+type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'timeline' | 'languages' | 'interests' | 'applications' | 'settings';
 
 interface ContactSettings {
   email: string;
@@ -132,6 +132,20 @@ interface Interest {
   sort_order: number | null;
 }
 
+interface Application {
+  id: string;
+  opportunity_name: string;
+  organization: string;
+  opportunity_type: string;
+  description: string | null;
+  application_url: string | null;
+  deadline: string | null;
+  applied_date: string | null;
+  status: string;
+  response_date: string | null;
+  notes: string | null;
+}
+
 const Admin = () => {
   const { user, isAdmin, loading, signOut } = useAuth();
   const navigate = useNavigate();
@@ -147,6 +161,7 @@ const Admin = () => {
   const [timelineEvents, setTimelineEvents] = useState<TimelineEvent[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [interests, setInterests] = useState<Interest[]>([]);
+  const [applications, setApplications] = useState<Application[]>([]);
   const [contactSettings, setContactSettings] = useState<ContactSettings>({
     email: '',
     phone: '',
@@ -214,6 +229,9 @@ const Admin = () => {
     } else if (activeTab === 'interests') {
       const { data } = await supabase.from('interests').select('*').order('sort_order', { ascending: true });
       setInterests(data || []);
+    } else if (activeTab === 'applications') {
+      const { data } = await supabase.from('applications').select('*').order('created_at', { ascending: false });
+      setApplications(data || []);
     } else if (activeTab === 'settings') {
       const { data: contactData } = await supabase.from('site_settings').select('*').eq('key', 'contact_info').maybeSingle();
       if (contactData?.value && typeof contactData.value === 'object' && !Array.isArray(contactData.value)) {
@@ -369,6 +387,24 @@ const Admin = () => {
         } else {
           await supabase.from('interests').insert(data);
         }
+      } else if (activeTab === 'applications') {
+        const data = {
+          opportunity_name: formData.opportunity_name as string,
+          organization: formData.organization as string,
+          opportunity_type: formData.opportunity_type as string || 'Internship',
+          description: formData.description as string || null,
+          application_url: formData.application_url as string || null,
+          deadline: formData.deadline as string || null,
+          applied_date: formData.applied_date as string || null,
+          status: formData.status as string || 'Pending',
+          response_date: formData.response_date as string || null,
+          notes: formData.notes as string || null,
+        };
+        if (editingId) {
+          await supabase.from('applications').update(data).eq('id', editingId);
+        } else {
+          await supabase.from('applications').insert(data);
+        }
       }
       
       toast.success(editingId ? 'Updated!' : 'Added!');
@@ -381,7 +417,7 @@ const Admin = () => {
     }
   };
 
-  const handleDelete = async (id: string, table: 'projects' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience' | 'blog_posts' | 'goals' | 'timeline_events' | 'languages' | 'interests') => {
+  const handleDelete = async (id: string, table: 'projects' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience' | 'blog_posts' | 'goals' | 'timeline_events' | 'languages' | 'interests' | 'applications') => {
     if (!confirm('Are you sure?')) return;
     try {
       await supabase.from(table).delete().eq('id', id);
@@ -392,7 +428,7 @@ const Admin = () => {
     }
   };
 
-  const handleEdit = (item: Project | Achievement | Skill | VolunteerWork | WorkExperience | BlogPost | Goal | TimelineEvent | Language | Interest) => {
+  const handleEdit = (item: Project | Achievement | Skill | VolunteerWork | WorkExperience | BlogPost | Goal | TimelineEvent | Language | Interest | Application) => {
     setEditingId(item.id);
     if ('tech_stack' in item) {
       setFormData({ 
@@ -434,6 +470,7 @@ const Admin = () => {
     { id: 'timeline' as Tab, label: 'Timeline', icon: Clock },
     { id: 'languages' as Tab, label: 'Languages', icon: Globe },
     { id: 'interests' as Tab, label: 'Interests', icon: Sparkles },
+    { id: 'applications' as Tab, label: 'Applications', icon: ClipboardList },
     { id: 'settings' as Tab, label: 'Settings', icon: Settings },
   ];
 
@@ -449,6 +486,7 @@ const Admin = () => {
       timeline: 'timeline event',
       languages: 'language',
       interests: 'interest',
+      applications: 'application',
       settings: 'settings',
     };
     return labels[activeTab];
@@ -662,6 +700,59 @@ const Admin = () => {
                 </>
               )}
 
+              {activeTab === 'applications' && (
+                <>
+                  <Input placeholder="Opportunity Name" value={(formData.opportunity_name as string) || ''} onChange={(e) => setFormData({ ...formData, opportunity_name: e.target.value })} />
+                  <Input placeholder="Organization" value={(formData.organization as string) || ''} onChange={(e) => setFormData({ ...formData, organization: e.target.value })} />
+                  <div className="grid grid-cols-2 gap-4">
+                    <select
+                      value={(formData.opportunity_type as string) || 'Internship'}
+                      onChange={(e) => setFormData({ ...formData, opportunity_type: e.target.value })}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+                    >
+                      <option value="Internship">Internship</option>
+                      <option value="Fellowship">Fellowship</option>
+                      <option value="Scholarship">Scholarship</option>
+                      <option value="Job">Job</option>
+                      <option value="Program">Program</option>
+                      <option value="Grant">Grant</option>
+                      <option value="Competition">Competition</option>
+                      <option value="Other">Other</option>
+                    </select>
+                    <select
+                      value={(formData.status as string) || 'Pending'}
+                      onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background"
+                    >
+                      <option value="Pending">Pending</option>
+                      <option value="Submitted">Submitted</option>
+                      <option value="Under Review">Under Review</option>
+                      <option value="Interview">Interview</option>
+                      <option value="Accepted">Accepted</option>
+                      <option value="Rejected">Rejected</option>
+                      <option value="Withdrawn">Withdrawn</option>
+                    </select>
+                  </div>
+                  <Textarea placeholder="Description" value={(formData.description as string) || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
+                  <Input placeholder="Application URL" value={(formData.application_url as string) || ''} onChange={(e) => setFormData({ ...formData, application_url: e.target.value })} />
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Deadline</label>
+                      <Input type="date" value={(formData.deadline as string) || ''} onChange={(e) => setFormData({ ...formData, deadline: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Applied Date</label>
+                      <Input type="date" value={(formData.applied_date as string) || ''} onChange={(e) => setFormData({ ...formData, applied_date: e.target.value })} />
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Response Date</label>
+                      <Input type="date" value={(formData.response_date as string) || ''} onChange={(e) => setFormData({ ...formData, response_date: e.target.value })} />
+                    </div>
+                  </div>
+                  <Textarea placeholder="Notes (private)" value={(formData.notes as string) || ''} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} />
+                </>
+              )}
+
               <Button className="bg-primary text-primary-foreground" onClick={handleSave}>
                 <Save className="h-4 w-4 mr-2" /> Save
               </Button>
@@ -855,6 +946,43 @@ const Admin = () => {
                   <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'interests')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                 </div>
               )}
+            </motion.div>
+          ))}
+
+          {activeTab === 'applications' && applications.map((item) => (
+            <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-2">
+                    <h3 className="font-semibold text-foreground">{item.opportunity_name}</h3>
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${
+                      item.status === 'Accepted' ? 'bg-green-500/20 text-green-400' :
+                      item.status === 'Rejected' ? 'bg-red-500/20 text-red-400' :
+                      item.status === 'Interview' ? 'bg-blue-500/20 text-blue-400' :
+                      item.status === 'Submitted' || item.status === 'Under Review' ? 'bg-yellow-500/20 text-yellow-400' :
+                      'bg-muted text-muted-foreground'
+                    }`}>
+                      {item.status}
+                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-primary/20 text-primary">
+                      {item.opportunity_type}
+                    </span>
+                  </div>
+                  <p className="text-sm text-primary">{item.organization}</p>
+                  {item.description && <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{item.description}</p>}
+                  <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
+                    {item.deadline && <span>Deadline: {item.deadline}</span>}
+                    {item.applied_date && <span>Applied: {item.applied_date}</span>}
+                    {item.response_date && <span>Response: {item.response_date}</span>}
+                  </div>
+                </div>
+                {isAdmin && (
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'applications')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                )}
+              </div>
             </motion.div>
           ))}
 
