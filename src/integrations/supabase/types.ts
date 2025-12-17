@@ -47,6 +47,54 @@ export type Database = {
         }
         Relationships: []
       }
+      applications: {
+        Row: {
+          application_url: string | null
+          applied_date: string | null
+          created_at: string
+          deadline: string | null
+          description: string | null
+          id: string
+          notes: string | null
+          opportunity_name: string
+          opportunity_type: string
+          organization: string
+          response_date: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          application_url?: string | null
+          applied_date?: string | null
+          created_at?: string
+          deadline?: string | null
+          description?: string | null
+          id?: string
+          notes?: string | null
+          opportunity_name: string
+          opportunity_type?: string
+          organization: string
+          response_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          application_url?: string | null
+          applied_date?: string | null
+          created_at?: string
+          deadline?: string | null
+          description?: string | null
+          id?: string
+          notes?: string | null
+          opportunity_name?: string
+          opportunity_type?: string
+          organization?: string
+          response_date?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       blog_posts: {
         Row: {
           category: string | null
