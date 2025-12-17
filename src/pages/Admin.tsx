@@ -949,7 +949,63 @@ const Admin = () => {
             </motion.div>
           ))}
 
-          {activeTab === 'applications' && applications.map((item) => (
+          {activeTab === 'applications' && (
+            <>
+              {/* Statistics Dashboard */}
+              <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                  <div className="glass-card p-4 text-center">
+                    <div className="text-3xl font-bold text-foreground">{applications.length}</div>
+                    <div className="text-sm text-muted-foreground">Total Applications</div>
+                  </div>
+                  <div className="glass-card p-4 text-center">
+                    <div className="text-3xl font-bold text-yellow-400">
+                      {applications.filter(a => ['Pending', 'Submitted', 'Under Review', 'Interview'].includes(a.status)).length}
+                    </div>
+                    <div className="text-sm text-muted-foreground">In Progress</div>
+                  </div>
+                  <div className="glass-card p-4 text-center">
+                    <div className="text-3xl font-bold text-green-400">
+                      {applications.filter(a => a.status === 'Accepted').length}
+                    </div>
+                    <div className="text-sm text-muted-foreground">Accepted</div>
+                  </div>
+                  <div className="glass-card p-4 text-center">
+                    <div className="text-3xl font-bold text-primary">
+                      {applications.length > 0 
+                        ? Math.round((applications.filter(a => a.status === 'Accepted').length / 
+                            applications.filter(a => ['Accepted', 'Rejected'].includes(a.status)).length) * 100) || 0
+                        : 0}%
+                    </div>
+                    <div className="text-sm text-muted-foreground">Success Rate</div>
+                  </div>
+                </div>
+
+                {/* Breakdown by Type */}
+                <div className="glass-card p-4">
+                  <h3 className="text-sm font-semibold text-foreground mb-3">By Opportunity Type</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {Array.from(new Set(applications.map(a => a.opportunity_type))).map(type => {
+                      const count = applications.filter(a => a.opportunity_type === type).length;
+                      const accepted = applications.filter(a => a.opportunity_type === type && a.status === 'Accepted').length;
+                      return (
+                        <div key={type} className="bg-secondary/50 rounded-lg px-3 py-2 text-sm">
+                          <span className="font-medium text-foreground">{type}</span>
+                          <span className="text-muted-foreground ml-2">
+                            {count} ({accepted} accepted)
+                          </span>
+                        </div>
+                      );
+                    })}
+                    {applications.length === 0 && (
+                      <span className="text-muted-foreground text-sm">No applications yet</span>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Applications List */}
+              {applications.map((item) => (
             <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
@@ -985,6 +1041,8 @@ const Admin = () => {
               </div>
             </motion.div>
           ))}
+            </>
+          )}
 
           {activeTab === 'settings' && isAdmin && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
