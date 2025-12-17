@@ -10,7 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { 
   Plus, Trash2, Edit2, Save, X, LogOut, 
-  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles, ClipboardList
+  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles, ClipboardList, Download
 } from 'lucide-react';
 import ImageUpload from '@/components/admin/ImageUpload';
 
@@ -983,7 +983,98 @@ const Admin = () => {
 
                 {/* Breakdown by Type */}
                 <div className="glass-card p-4">
-                  <h3 className="text-sm font-semibold text-foreground mb-3">By Opportunity Type</h3>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold text-foreground">By Opportunity Type</h3>
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={() => {
+                          const headers = ['Opportunity Name', 'Organization', 'Type', 'Status', 'Deadline', 'Applied Date', 'Response Date', 'Description', 'Notes'];
+                          const rows = applications.map(a => [
+                            a.opportunity_name,
+                            a.organization,
+                            a.opportunity_type,
+                            a.status,
+                            a.deadline || '',
+                            a.applied_date || '',
+                            a.response_date || '',
+                            (a.description || '').replace(/,/g, ';'),
+                            (a.notes || '').replace(/,/g, ';')
+                          ]);
+                          const csv = [headers.join(','), ...rows.map(r => r.map(c => `"${c}"`).join(','))].join('\n');
+                          const blob = new Blob([csv], { type: 'text/csv' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `applications-${new Date().toISOString().split('T')[0]}.csv`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                          toast.success('CSV exported!');
+                        }}
+                        disabled={applications.length === 0}
+                      >
+                        <Download className="h-4 w-4 mr-1" /> CSV
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => {
+                          const printWindow = window.open('', '_blank');
+                          if (!printWindow) return;
+                          const accepted = applications.filter(a => a.status === 'Accepted').length;
+                          const rejected = applications.filter(a => a.status === 'Rejected').length;
+                          const successRate = rejected + accepted > 0 ? Math.round((accepted / (accepted + rejected)) * 100) : 0;
+                          printWindow.document.write(`
+                            <html><head><title>Applications Report</title>
+                            <style>
+                              body { font-family: system-ui, sans-serif; padding: 20px; max-width: 900px; margin: 0 auto; }
+                              h1 { color: #333; border-bottom: 2px solid #e5e5e5; padding-bottom: 10px; }
+                              .stats { display: flex; gap: 20px; margin: 20px 0; }
+                              .stat { background: #f5f5f5; padding: 15px 25px; border-radius: 8px; text-align: center; }
+                              .stat-value { font-size: 24px; font-weight: bold; color: #333; }
+                              .stat-label { font-size: 12px; color: #666; }
+                              table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                              th, td { border: 1px solid #ddd; padding: 10px; text-align: left; font-size: 13px; }
+                              th { background: #f5f5f5; font-weight: 600; }
+                              .status { padding: 3px 8px; border-radius: 4px; font-size: 11px; }
+                              .accepted { background: #dcfce7; color: #166534; }
+                              .rejected { background: #fee2e2; color: #991b1b; }
+                              .pending { background: #fef3c7; color: #92400e; }
+                              @media print { body { padding: 0; } }
+                            </style></head><body>
+                            <h1>Applications Report</h1>
+                            <p style="color: #666;">Generated on ${new Date().toLocaleDateString()}</p>
+                            <div class="stats">
+                              <div class="stat"><div class="stat-value">${applications.length}</div><div class="stat-label">Total</div></div>
+                              <div class="stat"><div class="stat-value">${accepted}</div><div class="stat-label">Accepted</div></div>
+                              <div class="stat"><div class="stat-value">${rejected}</div><div class="stat-label">Rejected</div></div>
+                              <div class="stat"><div class="stat-value">${successRate}%</div><div class="stat-label">Success Rate</div></div>
+                            </div>
+                            <table>
+                              <thead><tr><th>Opportunity</th><th>Organization</th><th>Type</th><th>Status</th><th>Deadline</th><th>Applied</th></tr></thead>
+                              <tbody>
+                                ${applications.map(a => `<tr>
+                                  <td>${a.opportunity_name}</td>
+                                  <td>${a.organization}</td>
+                                  <td>${a.opportunity_type}</td>
+                                  <td><span class="status ${a.status === 'Accepted' ? 'accepted' : a.status === 'Rejected' ? 'rejected' : 'pending'}">${a.status}</span></td>
+                                  <td>${a.deadline || '-'}</td>
+                                  <td>${a.applied_date || '-'}</td>
+                                </tr>`).join('')}
+                              </tbody>
+                            </table>
+                            </body></html>
+                          `);
+                          printWindow.document.close();
+                          printWindow.print();
+                        }}
+                        disabled={applications.length === 0}
+                      >
+                        <Download className="h-4 w-4 mr-1" /> PDF
+                      </Button>
+                    </div>
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     {Array.from(new Set(applications.map(a => a.opportunity_type))).map(type => {
                       const count = applications.filter(a => a.opportunity_type === type).length;
