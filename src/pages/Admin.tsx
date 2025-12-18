@@ -10,8 +10,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { 
   Plus, Trash2, Edit2, Save, X, LogOut, 
-  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles, ClipboardList, Download, Mail
+  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles, ClipboardList, Download, Mail, Filter
 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import ImageUpload from '@/components/admin/ImageUpload';
 
 type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'timeline' | 'languages' | 'interests' | 'applications' | 'settings';
@@ -183,6 +184,11 @@ const Admin = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState<Record<string, unknown>>({});
+  
+  // Application filters
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
+  const [deadlineFilter, setDeadlineFilter] = useState<string>('all');
 
   useEffect(() => {
     if (!loading && !user) {
@@ -1127,6 +1133,77 @@ const Admin = () => {
                     )}
                   </div>
                 </div>
+
+                {/* Filters */}
+                <div className="glass-card p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Filter className="h-4 w-4 text-primary" />
+                    <h3 className="text-sm font-semibold text-foreground">Filters</h3>
+                    {(statusFilter !== 'all' || typeFilter !== 'all' || deadlineFilter !== 'all') && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="ml-auto text-xs"
+                        onClick={() => {
+                          setStatusFilter('all');
+                          setTypeFilter('all');
+                          setDeadlineFilter('all');
+                        }}
+                      >
+                        Clear Filters
+                      </Button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Status</label>
+                      <Select value={statusFilter} onValueChange={setStatusFilter}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="All Statuses" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Statuses</SelectItem>
+                          <SelectItem value="Pending">Pending</SelectItem>
+                          <SelectItem value="Submitted">Submitted</SelectItem>
+                          <SelectItem value="Under Review">Under Review</SelectItem>
+                          <SelectItem value="Interview">Interview</SelectItem>
+                          <SelectItem value="Accepted">Accepted</SelectItem>
+                          <SelectItem value="Rejected">Rejected</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Type</label>
+                      <Select value={typeFilter} onValueChange={setTypeFilter}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="All Types" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Types</SelectItem>
+                          {Array.from(new Set(applications.map(a => a.opportunity_type))).map(type => (
+                            <SelectItem key={type} value={type}>{type}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <label className="text-xs text-muted-foreground mb-1 block">Deadline</label>
+                      <Select value={deadlineFilter} onValueChange={setDeadlineFilter}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="All Deadlines" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Deadlines</SelectItem>
+                          <SelectItem value="overdue">Overdue</SelectItem>
+                          <SelectItem value="today">Due Today</SelectItem>
+                          <SelectItem value="week">Due This Week</SelectItem>
+                          <SelectItem value="month">Due This Month</SelectItem>
+                          <SelectItem value="none">No Deadline</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
               </motion.div>
 
               {/* Deadline Reminders */}
@@ -1191,7 +1268,44 @@ const Admin = () => {
               })()}
 
               {/* Applications List */}
-              {applications.map((item) => {
+              {(() => {
+                const getDeadlineDays = (deadline: string | null) => {
+                  if (!deadline) return null;
+                  const deadlineDate = new Date(deadline);
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  return Math.ceil((deadlineDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                };
+
+                const filteredApplications = applications.filter(app => {
+                  // Status filter
+                  if (statusFilter !== 'all' && app.status !== statusFilter) return false;
+                  
+                  // Type filter
+                  if (typeFilter !== 'all' && app.opportunity_type !== typeFilter) return false;
+                  
+                  // Deadline filter
+                  if (deadlineFilter !== 'all') {
+                    const days = getDeadlineDays(app.deadline);
+                    if (deadlineFilter === 'none' && app.deadline) return false;
+                    if (deadlineFilter === 'overdue' && (days === null || days >= 0)) return false;
+                    if (deadlineFilter === 'today' && days !== 0) return false;
+                    if (deadlineFilter === 'week' && (days === null || days < 0 || days > 7)) return false;
+                    if (deadlineFilter === 'month' && (days === null || days < 0 || days > 30)) return false;
+                  }
+                  
+                  return true;
+                });
+
+                if (filteredApplications.length === 0) {
+                  return (
+                    <div className="glass-card p-8 text-center text-muted-foreground">
+                      No applications match the selected filters
+                    </div>
+                  );
+                }
+
+                return filteredApplications.map((item) => {
                 const getDeadlineStatus = (deadline: string | null) => {
                   if (!deadline) return null;
                   const deadlineDate = new Date(deadline);
@@ -1259,7 +1373,8 @@ const Admin = () => {
               </div>
             </motion.div>
                 );
-          })}
+          });
+              })()}
             </>
           )}
 
