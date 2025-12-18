@@ -1095,12 +1095,93 @@ const Admin = () => {
                 </div>
               </motion.div>
 
+              {/* Deadline Reminders */}
+              {(() => {
+                const getDeadlineStatus = (deadline: string | null) => {
+                  if (!deadline) return null;
+                  const deadlineDate = new Date(deadline);
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  const diffDays = Math.ceil((deadlineDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                  if (diffDays < 0) return { status: 'overdue', days: Math.abs(diffDays), label: `${Math.abs(diffDays)} day${Math.abs(diffDays) !== 1 ? 's' : ''} overdue` };
+                  if (diffDays === 0) return { status: 'today', days: 0, label: 'Due today!' };
+                  if (diffDays <= 3) return { status: 'urgent', days: diffDays, label: `${diffDays} day${diffDays !== 1 ? 's' : ''} left` };
+                  if (diffDays <= 7) return { status: 'soon', days: diffDays, label: `${diffDays} days left` };
+                  return null;
+                };
+                
+                const pendingWithDeadlines = applications.filter(a => 
+                  a.deadline && 
+                  !['Accepted', 'Rejected'].includes(a.status) &&
+                  getDeadlineStatus(a.deadline)
+                );
+                
+                if (pendingWithDeadlines.length === 0) return null;
+                
+                return (
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 border-l-4 border-orange-500">
+                    <h3 className="font-semibold text-foreground mb-3 flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-orange-500" />
+                      Deadline Reminders ({pendingWithDeadlines.length})
+                    </h3>
+                    <div className="space-y-2">
+                      {pendingWithDeadlines
+                        .sort((a, b) => new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime())
+                        .map(app => {
+                          const deadlineInfo = getDeadlineStatus(app.deadline);
+                          return (
+                            <div key={app.id} className={`flex items-center justify-between p-2 rounded-lg ${
+                              deadlineInfo?.status === 'overdue' ? 'bg-red-500/20' :
+                              deadlineInfo?.status === 'today' ? 'bg-red-500/15' :
+                              deadlineInfo?.status === 'urgent' ? 'bg-orange-500/15' :
+                              'bg-yellow-500/10'
+                            }`}>
+                              <div>
+                                <span className="font-medium text-foreground">{app.opportunity_name}</span>
+                                <span className="text-muted-foreground ml-2 text-sm">at {app.organization}</span>
+                              </div>
+                              <span className={`text-xs font-medium px-2 py-1 rounded ${
+                                deadlineInfo?.status === 'overdue' ? 'bg-red-500/30 text-red-400' :
+                                deadlineInfo?.status === 'today' ? 'bg-red-500/30 text-red-400' :
+                                deadlineInfo?.status === 'urgent' ? 'bg-orange-500/30 text-orange-400' :
+                                'bg-yellow-500/30 text-yellow-400'
+                              }`}>
+                                {deadlineInfo?.label}
+                              </span>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </motion.div>
+                );
+              })()}
+
               {/* Applications List */}
-              {applications.map((item) => (
-            <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4">
+              {applications.map((item) => {
+                const getDeadlineStatus = (deadline: string | null) => {
+                  if (!deadline) return null;
+                  const deadlineDate = new Date(deadline);
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  const diffDays = Math.ceil((deadlineDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+                  if (diffDays < 0) return 'overdue';
+                  if (diffDays === 0) return 'today';
+                  if (diffDays <= 3) return 'urgent';
+                  if (diffDays <= 7) return 'soon';
+                  return null;
+                };
+                const deadlineStatus = !['Accepted', 'Rejected'].includes(item.status) ? getDeadlineStatus(item.deadline) : null;
+                
+                return (
+            <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`glass-card p-4 ${
+              deadlineStatus === 'overdue' ? 'border-l-4 border-red-500' :
+              deadlineStatus === 'today' ? 'border-l-4 border-red-400' :
+              deadlineStatus === 'urgent' ? 'border-l-4 border-orange-500' :
+              deadlineStatus === 'soon' ? 'border-l-4 border-yellow-500' : ''
+            }`}>
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <div className="flex items-center gap-3 mb-2">
+                  <div className="flex items-center gap-3 mb-2 flex-wrap">
                     <h3 className="font-semibold text-foreground">{item.opportunity_name}</h3>
                     <span className={`text-xs px-2 py-0.5 rounded-full ${
                       item.status === 'Accepted' ? 'bg-green-500/20 text-green-400' :
@@ -1114,11 +1195,23 @@ const Admin = () => {
                     <span className="text-xs px-2 py-0.5 rounded-full bg-primary/20 text-primary">
                       {item.opportunity_type}
                     </span>
+                    {deadlineStatus && (
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                        deadlineStatus === 'overdue' ? 'bg-red-500/30 text-red-400' :
+                        deadlineStatus === 'today' ? 'bg-red-500/30 text-red-400' :
+                        deadlineStatus === 'urgent' ? 'bg-orange-500/30 text-orange-400' :
+                        'bg-yellow-500/30 text-yellow-400'
+                      }`}>
+                        {deadlineStatus === 'overdue' ? '⚠️ Overdue' :
+                         deadlineStatus === 'today' ? '🔥 Due Today' :
+                         deadlineStatus === 'urgent' ? '⏰ Due Soon' : '📅 Upcoming'}
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm text-primary">{item.organization}</p>
                   {item.description && <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{item.description}</p>}
                   <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
-                    {item.deadline && <span>Deadline: {item.deadline}</span>}
+                    {item.deadline && <span className={deadlineStatus ? 'font-medium' : ''}>Deadline: {item.deadline}</span>}
                     {item.applied_date && <span>Applied: {item.applied_date}</span>}
                     {item.response_date && <span>Response: {item.response_date}</span>}
                   </div>
@@ -1131,7 +1224,8 @@ const Admin = () => {
                 )}
               </div>
             </motion.div>
-          ))}
+                );
+          })}
             </>
           )}
 
