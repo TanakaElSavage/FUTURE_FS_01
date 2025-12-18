@@ -10,7 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { 
   Plus, Trash2, Edit2, Save, X, LogOut, 
-  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles, ClipboardList, Download
+  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles, ClipboardList, Download, Mail
 } from 'lucide-react';
 import ImageUpload from '@/components/admin/ImageUpload';
 
@@ -1072,6 +1072,40 @@ const Admin = () => {
                         disabled={applications.length === 0}
                       >
                         <Download className="h-4 w-4 mr-1" /> PDF
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={async () => {
+                          const pendingWithDeadlines = applications.filter(a => 
+                            a.deadline && !['Accepted', 'Rejected'].includes(a.status)
+                          );
+                          if (pendingWithDeadlines.length === 0) {
+                            toast.info('No pending applications with deadlines to remind about');
+                            return;
+                          }
+                          const email = prompt('Enter email address to send reminders to:');
+                          if (!email) return;
+                          toast.loading('Sending email reminders...');
+                          try {
+                            const { data, error } = await supabase.functions.invoke('send-deadline-reminders', {
+                              body: { recipient_email: email, days_threshold: 14 }
+                            });
+                            if (error) throw error;
+                            toast.dismiss();
+                            if (data.sent) {
+                              toast.success(`Reminder sent for ${data.applications_count} applications!`);
+                            } else {
+                              toast.info(data.message);
+                            }
+                          } catch (err: unknown) {
+                            toast.dismiss();
+                            toast.error(err instanceof Error ? err.message : 'Failed to send reminders');
+                          }
+                        }}
+                        disabled={applications.length === 0}
+                      >
+                        <Mail className="h-4 w-4 mr-1" /> Email Reminders
                       </Button>
                     </div>
                   </div>
