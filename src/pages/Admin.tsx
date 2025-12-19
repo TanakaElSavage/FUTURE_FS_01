@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import { Slider } from '@/components/ui/slider';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -623,7 +624,19 @@ const Admin = () => {
               {activeTab === 'skills' && (
                 <>
                   <Input placeholder="Skill Name" value={(formData.name as string) || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
-                  <Input type="number" placeholder="Level (0-100)" value={(formData.level as number) || 80} onChange={(e) => setFormData({ ...formData, level: e.target.value })} min={0} max={100} />
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-2 block">
+                      Skill Level: <span className="text-primary font-semibold">{(formData.level as number) || 80}%</span>
+                    </label>
+                    <Slider
+                      value={[(formData.level as number) || 80]}
+                      onValueChange={(value) => setFormData({ ...formData, level: value[0] })}
+                      min={0}
+                      max={100}
+                      step={5}
+                      className="w-full"
+                    />
+                  </div>
                   <div>
                     <label className="text-sm text-muted-foreground mb-2 block">Category</label>
                     <select
