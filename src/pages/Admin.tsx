@@ -283,6 +283,7 @@ const Admin = () => {
           title: formData.title as string,
           description: formData.description as string,
           date: formData.date as string,
+          icon: (formData.icon as string) || 'trophy',
         };
         if (editingId) {
           await supabase.from('achievements').update(data).eq('id', editingId);
@@ -601,6 +602,21 @@ const Admin = () => {
                   <Input placeholder="Title" value={(formData.title as string) || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
                   <Textarea placeholder="Description" value={(formData.description as string) || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
                   <Input placeholder="Date (e.g., 2024)" value={(formData.date as string) || ''} onChange={(e) => setFormData({ ...formData, date: e.target.value })} />
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-2 block">Icon</label>
+                    <select
+                      className="w-full p-2 bg-background border border-border rounded-md text-foreground"
+                      value={(formData.icon as string) || 'trophy'}
+                      onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
+                    >
+                      <option value="trophy">🏆 Trophy</option>
+                      <option value="award">🎖️ Award</option>
+                      <option value="medal">🥇 Medal</option>
+                      <option value="star">⭐ Star</option>
+                      <option value="target">🎯 Target</option>
+                      <option value="zap">⚡ Zap</option>
+                    </select>
+                  </div>
                 </>
               )}
 
