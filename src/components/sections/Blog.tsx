@@ -28,7 +28,7 @@ export const Blog = () => {
         .from("blog_posts")
         .select("*")
         .eq("published", true)
-        .order("published_at", { ascending: false });
+        .order("sort_order", { ascending: true });
       setPosts(data || []);
     };
     fetchData();

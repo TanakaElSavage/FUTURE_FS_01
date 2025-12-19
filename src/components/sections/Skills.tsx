@@ -60,7 +60,7 @@ export const Skills = () => {
       const { data } = await supabase
         .from('skills')
         .select('*')
-        .order('name', { ascending: true });
+        .order('sort_order', { ascending: true });
 
       if (data && data.length > 0) {
         // Group skills by category

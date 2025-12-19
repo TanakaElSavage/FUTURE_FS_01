@@ -41,7 +41,7 @@ export const Achievements = () => {
       const { data } = await supabase
         .from('achievements')
         .select('*')
-        .order('created_at', { ascending: false });
+        .order('sort_order', { ascending: true });
       
       if (data) {
         setAchievements(data);

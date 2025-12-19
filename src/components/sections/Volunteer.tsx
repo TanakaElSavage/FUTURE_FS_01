@@ -21,7 +21,7 @@ export const Volunteer = () => {
       const { data } = await supabase
         .from('volunteer_work')
         .select('*')
-        .order('created_at', { ascending: false });
+        .order('sort_order', { ascending: true });
       setVolunteerWork(data || []);
     };
     fetchData();

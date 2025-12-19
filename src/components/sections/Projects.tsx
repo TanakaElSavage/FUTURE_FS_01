@@ -35,7 +35,7 @@ export const Projects = () => {
       const { data } = await supabase
         .from("projects")
         .select("*")
-        .order("created_at", { ascending: false });
+        .order("sort_order", { ascending: true });
 
       if (data) {
         const mappedData = data.map((p) => ({

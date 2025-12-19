@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import ImageUpload from '@/components/admin/ImageUpload';
+import { SortableList } from '@/components/admin/SortableList';
 
 type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'timeline' | 'languages' | 'interests' | 'applications' | 'settings';
 
@@ -53,6 +54,7 @@ interface Project {
   live_url: string | null;
   image_url: string | null;
   collaborators: Collaborator[] | null;
+  sort_order?: number | null;
 }
 
 interface Achievement {
@@ -61,6 +63,7 @@ interface Achievement {
   description: string | null;
   date: string | null;
   image_url: string | null;
+  sort_order?: number | null;
 }
 
 interface Skill {
@@ -68,6 +71,7 @@ interface Skill {
   name: string;
   level: number | null;
   category: string | null;
+  sort_order?: number | null;
 }
 
 interface VolunteerWork {
@@ -78,6 +82,7 @@ interface VolunteerWork {
   start_date: string | null;
   end_date: string | null;
   impact: string | null;
+  sort_order?: number | null;
 }
 
 interface WorkExperience {
@@ -89,6 +94,7 @@ interface WorkExperience {
   end_date: string | null;
   location: string | null;
   skills: string[] | null;
+  sort_order?: number | null;
 }
 
 interface BlogPost {
@@ -100,6 +106,7 @@ interface BlogPost {
   tags: string[] | null;
   published: boolean | null;
   cover_image_url: string | null;
+  sort_order?: number | null;
 }
 
 interface Goal {
@@ -203,26 +210,26 @@ const Admin = () => {
 
   const fetchData = async () => {
     if (activeTab === 'projects') {
-      const { data } = await supabase.from('projects').select('*').order('created_at', { ascending: false });
+      const { data } = await supabase.from('projects').select('*').order('sort_order', { ascending: true });
       const mappedData = (data || []).map(p => ({
         ...p,
         collaborators: (p.collaborators as unknown as Collaborator[]) || []
       }));
       setProjects(mappedData);
     } else if (activeTab === 'achievements') {
-      const { data } = await supabase.from('achievements').select('*').order('created_at', { ascending: false });
+      const { data } = await supabase.from('achievements').select('*').order('sort_order', { ascending: true });
       setAchievements(data || []);
     } else if (activeTab === 'skills') {
-      const { data } = await supabase.from('skills').select('*').order('created_at', { ascending: false });
+      const { data } = await supabase.from('skills').select('*').order('sort_order', { ascending: true });
       setSkills(data || []);
     } else if (activeTab === 'volunteer') {
-      const { data } = await supabase.from('volunteer_work').select('*').order('created_at', { ascending: false });
+      const { data } = await supabase.from('volunteer_work').select('*').order('sort_order', { ascending: true });
       setVolunteerWork(data || []);
     } else if (activeTab === 'experience') {
-      const { data } = await supabase.from('work_experience').select('*').order('created_at', { ascending: false });
+      const { data } = await supabase.from('work_experience').select('*').order('sort_order', { ascending: true });
       setWorkExperience(data || []);
     } else if (activeTab === 'blog') {
-      const { data } = await supabase.from('blog_posts').select('*').order('created_at', { ascending: false });
+      const { data } = await supabase.from('blog_posts').select('*').order('sort_order', { ascending: true });
       setBlogPosts(data || []);
     } else if (activeTab === 'goals') {
       const { data } = await supabase.from('goals').select('*').order('created_at', { ascending: false });
@@ -457,6 +464,25 @@ const Admin = () => {
   const handleSignOut = async () => {
     await signOut();
     navigate('/');
+  };
+
+  const handleReorder = async <T extends { id: string }>(
+    items: T[],
+    tableName: 'projects' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience' | 'blog_posts' | 'languages' | 'interests' | 'timeline_events',
+    setItems: React.Dispatch<React.SetStateAction<T[]>>
+  ) => {
+    setItems(items);
+    
+    // Update sort_order in database
+    try {
+      for (let i = 0; i < items.length; i++) {
+        await supabase.from(tableName).update({ sort_order: i }).eq('id', items[i].id);
+      }
+      toast.success('Order updated');
+    } catch {
+      toast.error('Failed to update order');
+      fetchData(); // Revert on error
+    }
   };
 
   if (loading || (user && !adminCheckComplete)) {
@@ -821,37 +847,83 @@ const Admin = () => {
         )}
 
         <div className="space-y-4">
-          {activeTab === 'projects' && projects.map((item) => (
+          {activeTab === 'projects' && isAdmin && projects.length > 0 && (
+            <SortableList
+              items={projects}
+              onReorder={(items) => handleReorder(items, 'projects', setProjects)}
+              renderItem={(item) => (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between flex-1">
+                  <div>
+                    <h3 className="font-semibold text-foreground">{item.title}</h3>
+                    <p className="text-sm text-muted-foreground">{item.category} • {item.tech_stack?.join(', ')}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'projects')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                </motion.div>
+              )}
+            />
+          )}
+          {activeTab === 'projects' && !isAdmin && projects.map((item) => (
             <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
               <div>
                 <h3 className="font-semibold text-foreground">{item.title}</h3>
                 <p className="text-sm text-muted-foreground">{item.category} • {item.tech_stack?.join(', ')}</p>
               </div>
-              {isAdmin && (
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'projects')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-              )}
             </motion.div>
           ))}
 
-          {activeTab === 'achievements' && achievements.map((item) => (
+          {activeTab === 'achievements' && isAdmin && achievements.length > 0 && (
+            <SortableList
+              items={achievements}
+              onReorder={(items) => handleReorder(items, 'achievements', setAchievements)}
+              renderItem={(item) => (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between flex-1">
+                  <div>
+                    <h3 className="font-semibold text-foreground">{item.title}</h3>
+                    <p className="text-sm text-muted-foreground">{item.date}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'achievements')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                </motion.div>
+              )}
+            />
+          )}
+          {activeTab === 'achievements' && !isAdmin && achievements.map((item) => (
             <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
               <div>
                 <h3 className="font-semibold text-foreground">{item.title}</h3>
                 <p className="text-sm text-muted-foreground">{item.date}</p>
               </div>
-              {isAdmin && (
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'achievements')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-              )}
             </motion.div>
           ))}
 
-          {activeTab === 'skills' && skills.map((item) => (
+          {activeTab === 'skills' && isAdmin && skills.length > 0 && (
+            <SortableList
+              items={skills}
+              onReorder={(items) => handleReorder(items, 'skills', setSkills)}
+              renderItem={(item) => (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between flex-1">
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="font-semibold text-foreground">{item.name}</h3>
+                      <span className="text-sm text-muted-foreground">{item.level}%</span>
+                    </div>
+                    <div className="skill-bar"><div className="skill-bar-fill" style={{ width: `${item.level}%` }} /></div>
+                    <p className="text-xs text-muted-foreground mt-1">{item.category}</p>
+                  </div>
+                  <div className="flex gap-2 ml-4">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'skills')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                </motion.div>
+              )}
+            />
+          )}
+          {activeTab === 'skills' && !isAdmin && skills.map((item) => (
             <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
@@ -861,48 +933,93 @@ const Admin = () => {
                 <div className="skill-bar"><div className="skill-bar-fill" style={{ width: `${item.level}%` }} /></div>
                 <p className="text-xs text-muted-foreground mt-1">{item.category}</p>
               </div>
-              {isAdmin && (
-                <div className="flex gap-2 ml-4">
-                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'skills')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-              )}
             </motion.div>
           ))}
 
-          {activeTab === 'volunteer' && volunteerWork.map((item) => (
+          {activeTab === 'volunteer' && isAdmin && volunteerWork.length > 0 && (
+            <SortableList
+              items={volunteerWork}
+              onReorder={(items) => handleReorder(items, 'volunteer_work', setVolunteerWork)}
+              renderItem={(item) => (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between flex-1">
+                  <div>
+                    <h3 className="font-semibold text-foreground">{item.organization}</h3>
+                    <p className="text-sm text-primary">{item.role}</p>
+                    <p className="text-sm text-muted-foreground">{item.start_date} - {item.end_date || 'Present'}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'volunteer_work')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                </motion.div>
+              )}
+            />
+          )}
+          {activeTab === 'volunteer' && !isAdmin && volunteerWork.map((item) => (
             <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
               <div>
                 <h3 className="font-semibold text-foreground">{item.organization}</h3>
                 <p className="text-sm text-primary">{item.role}</p>
                 <p className="text-sm text-muted-foreground">{item.start_date} - {item.end_date || 'Present'}</p>
               </div>
-              {isAdmin && (
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'volunteer_work')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-              )}
             </motion.div>
           ))}
 
-          {activeTab === 'experience' && workExperience.map((item) => (
+          {activeTab === 'experience' && isAdmin && workExperience.length > 0 && (
+            <SortableList
+              items={workExperience}
+              onReorder={(items) => handleReorder(items, 'work_experience', setWorkExperience)}
+              renderItem={(item) => (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between flex-1">
+                  <div>
+                    <h3 className="font-semibold text-foreground">{item.position}</h3>
+                    <p className="text-sm text-primary">{item.company}</p>
+                    <p className="text-sm text-muted-foreground">{item.location} • {item.start_date} - {item.end_date || 'Present'}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'work_experience')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                </motion.div>
+              )}
+            />
+          )}
+          {activeTab === 'experience' && !isAdmin && workExperience.map((item) => (
             <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
               <div>
                 <h3 className="font-semibold text-foreground">{item.position}</h3>
                 <p className="text-sm text-primary">{item.company}</p>
                 <p className="text-sm text-muted-foreground">{item.location} • {item.start_date} - {item.end_date || 'Present'}</p>
               </div>
-              {isAdmin && (
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'work_experience')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-              )}
             </motion.div>
           ))}
 
-          {activeTab === 'blog' && blogPosts.map((item) => (
+          {activeTab === 'blog' && isAdmin && blogPosts.length > 0 && (
+            <SortableList
+              items={blogPosts}
+              onReorder={(items) => handleReorder(items, 'blog_posts', setBlogPosts)}
+              renderItem={(item) => (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between flex-1">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold text-foreground">{item.title}</h3>
+                      {item.published ? (
+                        <span className="px-2 py-0.5 text-xs rounded-full bg-green-500/20 text-green-400">Published</span>
+                      ) : (
+                        <span className="px-2 py-0.5 text-xs rounded-full bg-yellow-500/20 text-yellow-400">Draft</span>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">{item.category} • {item.tags?.join(', ')}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'blog_posts')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                </motion.div>
+              )}
+            />
+          )}
+          {activeTab === 'blog' && !isAdmin && blogPosts.map((item) => (
             <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -915,12 +1032,6 @@ const Admin = () => {
                 </div>
                 <p className="text-sm text-muted-foreground">{item.category} • {item.tags?.join(', ')}</p>
               </div>
-              {isAdmin && (
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'blog_posts')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-              )}
             </motion.div>
           ))}
 
@@ -951,7 +1062,28 @@ const Admin = () => {
             </motion.div>
           ))}
 
-          {activeTab === 'timeline' && timelineEvents.map((item) => (
+          {activeTab === 'timeline' && isAdmin && timelineEvents.length > 0 && (
+            <SortableList
+              items={timelineEvents}
+              onReorder={(items) => handleReorder(items, 'timeline_events', setTimelineEvents)}
+              renderItem={(item) => (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between flex-1">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-primary font-display font-semibold">{item.year}</span>
+                      <h3 className="font-semibold text-foreground">{item.title}</h3>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{item.description}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'timeline_events')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                </motion.div>
+              )}
+            />
+          )}
+          {activeTab === 'timeline' && !isAdmin && timelineEvents.map((item) => (
             <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
@@ -960,16 +1092,38 @@ const Admin = () => {
                 </div>
                 <p className="text-sm text-muted-foreground">{item.description}</p>
               </div>
-              {isAdmin && (
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'timeline_events')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-              )}
             </motion.div>
           ))}
 
-          {activeTab === 'languages' && languages.map((item) => (
+          {activeTab === 'languages' && isAdmin && languages.length > 0 && (
+            <SortableList
+              items={languages}
+              onReorder={(items) => handleReorder(items, 'languages', setLanguages)}
+              renderItem={(item) => (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between flex-1">
+                  <div className="flex items-center gap-3">
+                    <Globe className="h-5 w-5 text-primary" />
+                    <div>
+                      <h3 className="font-semibold text-foreground">{item.name}</h3>
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${
+                        item.fluency_level === 'Native' ? 'bg-primary/20 text-primary' :
+                        item.fluency_level === 'Fluent' ? 'bg-green-500/20 text-green-400' :
+                        item.fluency_level === 'Intermediate' ? 'bg-yellow-500/20 text-yellow-400' :
+                        'bg-muted text-muted-foreground'
+                      }`}>
+                        {item.fluency_level}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'languages')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                </motion.div>
+              )}
+            />
+          )}
+          {activeTab === 'languages' && !isAdmin && languages.map((item) => (
             <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Globe className="h-5 w-5 text-primary" />
@@ -985,27 +1139,33 @@ const Admin = () => {
                   </span>
                 </div>
               </div>
-              {isAdmin && (
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'languages')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-              )}
             </motion.div>
           ))}
 
-          {activeTab === 'interests' && interests.map((item) => (
+          {activeTab === 'interests' && isAdmin && interests.length > 0 && (
+            <SortableList
+              items={interests}
+              onReorder={(items) => handleReorder(items, 'interests', setInterests)}
+              renderItem={(item) => (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between flex-1">
+                  <div className="flex items-center gap-3">
+                    <Sparkles className="h-5 w-5 text-primary" />
+                    <h3 className="font-semibold text-foreground">{item.name}</h3>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'interests')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                </motion.div>
+              )}
+            />
+          )}
+          {activeTab === 'interests' && !isAdmin && interests.map((item) => (
             <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Sparkles className="h-5 w-5 text-primary" />
                 <h3 className="font-semibold text-foreground">{item.name}</h3>
               </div>
-              {isAdmin && (
-                <div className="flex gap-2">
-                  <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'interests')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
-                </div>
-              )}
             </motion.div>
           ))}
 
