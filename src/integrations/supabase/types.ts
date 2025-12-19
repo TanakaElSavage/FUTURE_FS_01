@@ -22,6 +22,7 @@ export type Database = {
           icon: string | null
           id: string
           image_url: string | null
+          sort_order: number | null
           title: string
           updated_at: string | null
         }
@@ -32,6 +33,7 @@ export type Database = {
           icon?: string | null
           id?: string
           image_url?: string | null
+          sort_order?: number | null
           title: string
           updated_at?: string | null
         }
@@ -42,6 +44,7 @@ export type Database = {
           icon?: string | null
           id?: string
           image_url?: string | null
+          sort_order?: number | null
           title?: string
           updated_at?: string | null
         }
@@ -106,6 +109,7 @@ export type Database = {
           published: boolean | null
           published_at: string | null
           slug: string | null
+          sort_order: number | null
           tags: string[] | null
           title: string
           updated_at: string | null
@@ -120,6 +124,7 @@ export type Database = {
           published?: boolean | null
           published_at?: string | null
           slug?: string | null
+          sort_order?: number | null
           tags?: string[] | null
           title: string
           updated_at?: string | null
@@ -134,6 +139,7 @@ export type Database = {
           published?: boolean | null
           published_at?: string | null
           slug?: string | null
+          sort_order?: number | null
           tags?: string[] | null
           title?: string
           updated_at?: string | null
@@ -259,6 +265,7 @@ export type Database = {
           id: string
           image_url: string | null
           live_url: string | null
+          sort_order: number | null
           tech_stack: string[] | null
           title: string
           updated_at: string | null
@@ -273,6 +280,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           live_url?: string | null
+          sort_order?: number | null
           tech_stack?: string[] | null
           title: string
           updated_at?: string | null
@@ -287,6 +295,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           live_url?: string | null
+          sort_order?: number | null
           tech_stack?: string[] | null
           title?: string
           updated_at?: string | null
@@ -321,6 +330,7 @@ export type Database = {
           id: string
           level: number | null
           name: string
+          sort_order: number | null
         }
         Insert: {
           category?: string | null
@@ -328,6 +338,7 @@ export type Database = {
           id?: string
           level?: number | null
           name: string
+          sort_order?: number | null
         }
         Update: {
           category?: string | null
@@ -335,6 +346,7 @@ export type Database = {
           id?: string
           level?: number | null
           name?: string
+          sort_order?: number | null
         }
         Relationships: []
       }
@@ -396,6 +408,7 @@ export type Database = {
           impact: string | null
           organization: string
           role: string | null
+          sort_order: number | null
           start_date: string | null
           updated_at: string | null
         }
@@ -408,6 +421,7 @@ export type Database = {
           impact?: string | null
           organization: string
           role?: string | null
+          sort_order?: number | null
           start_date?: string | null
           updated_at?: string | null
         }
@@ -420,6 +434,7 @@ export type Database = {
           impact?: string | null
           organization?: string
           role?: string | null
+          sort_order?: number | null
           start_date?: string | null
           updated_at?: string | null
         }
@@ -435,6 +450,7 @@ export type Database = {
           location: string | null
           position: string
           skills: string[] | null
+          sort_order: number | null
           start_date: string | null
           updated_at: string | null
         }
@@ -447,6 +463,7 @@ export type Database = {
           location?: string | null
           position: string
           skills?: string[] | null
+          sort_order?: number | null
           start_date?: string | null
           updated_at?: string | null
         }
@@ -459,6 +476,7 @@ export type Database = {
           location?: string | null
           position?: string
           skills?: string[] | null
+          sort_order?: number | null
           start_date?: string | null
           updated_at?: string | null
         }

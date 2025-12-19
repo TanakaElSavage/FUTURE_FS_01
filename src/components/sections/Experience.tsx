@@ -22,7 +22,7 @@ export const Experience = () => {
       const { data } = await supabase
         .from('work_experience')
         .select('*')
-        .order('created_at', { ascending: false });
+        .order('sort_order', { ascending: true });
       setWorkExperience(data || []);
     };
     fetchData();
