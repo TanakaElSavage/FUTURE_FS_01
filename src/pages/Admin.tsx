@@ -148,7 +148,7 @@ interface Application {
 }
 
 const Admin = () => {
-  const { user, isAdmin, loading, signOut } = useAuth();
+  const { user, isAdmin, loading, adminCheckComplete, signOut } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('projects');
   
@@ -457,10 +457,22 @@ const Admin = () => {
     navigate('/');
   };
 
-  if (loading) {
+  if (loading || (user && !adminCheckComplete)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full" />
+      </div>
+    );
+  }
+
+  if (!user || !isAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-foreground mb-4">Access Denied</h1>
+          <p className="text-muted-foreground mb-4">You need admin privileges to access this page.</p>
+          <Button onClick={() => navigate('/')}>Go Home</Button>
+        </div>
       </div>
     );
   }

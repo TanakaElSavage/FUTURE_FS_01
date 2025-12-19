@@ -4,10 +4,33 @@ import { Resend } from "https://esm.sh/resend@2.0.0";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+// Get allowed origins from environment or default to the Supabase project URL
+const getAllowedOrigin = (req: Request): string => {
+  const origin = req.headers.get("origin") || "";
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+  
+  // Extract the project domain from Supabase URL for development
+  const projectDomain = supabaseUrl.replace("https://", "").replace(".supabase.co", "");
+  
+  // Allow lovable.app domains and localhost for development
+  const allowedPatterns = [
+    /^https:\/\/.*\.lovable\.app$/,
+    /^https:\/\/.*\.lovable\.dev$/,
+    /^http:\/\/localhost:\d+$/,
+  ];
+  
+  if (allowedPatterns.some(pattern => pattern.test(origin))) {
+    return origin;
+  }
+  
+  // Default to first allowed pattern or empty (deny)
+  return "";
 };
+
+const getCorsHeaders = (req: Request) => ({
+  "Access-Control-Allow-Origin": getAllowedOrigin(req),
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+});
 
 interface Application {
   id: string;
@@ -24,28 +47,103 @@ interface ReminderRequest {
   days_threshold?: number;
 }
 
+// Email validation regex
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Validate email format
+const isValidEmail = (email: string): boolean => {
+  return typeof email === 'string' && 
+         email.length <= 254 && 
+         EMAIL_REGEX.test(email);
+};
+
+// Validate days threshold
+const isValidDaysThreshold = (days: unknown): days is number => {
+  return typeof days === 'number' && 
+         Number.isInteger(days) && 
+         days >= 1 && 
+         days <= 365;
+};
+
 const handler = async (req: Request): Promise<Response> => {
+  const corsHeaders = getCorsHeaders(req);
+  
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { recipient_email, days_threshold = 7 }: ReminderRequest = await req.json();
-    
-    console.log(`Processing deadline reminders for ${recipient_email} with threshold of ${days_threshold} days`);
-
-    if (!recipient_email) {
-      throw new Error("Recipient email is required");
+    // Get authorization header for user verification
+    const authHeader = req.headers.get("authorization");
+    if (!authHeader) {
+      console.error("No authorization header provided");
+      return new Response(
+        JSON.stringify({ error: "Authentication required" }),
+        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
     }
 
-    // Create Supabase client
+    // Create Supabase client with user's auth token
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    
+    // Create client with user token to verify identity
+    const supabaseUser = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } }
+    });
+    
+    // Get the authenticated user
+    const { data: { user }, error: userError } = await supabaseUser.auth.getUser();
+    if (userError || !user) {
+      console.error("Failed to get user:", userError);
+      return new Response(
+        JSON.stringify({ error: "Invalid authentication" }),
+        { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
 
-    // Fetch applications with upcoming deadlines
-    const { data: applications, error: fetchError } = await supabase
+    // Create service role client to check admin status
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+    
+    // Verify user is admin
+    const { data: roleData, error: roleError } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("role", "admin")
+      .maybeSingle();
+    
+    if (roleError || !roleData) {
+      console.error("User is not admin or role check failed:", roleError);
+      return new Response(
+        JSON.stringify({ error: "Admin access required" }),
+        { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // Parse and validate request body
+    const body = await req.json();
+    const { recipient_email, days_threshold = 7 }: ReminderRequest = body;
+    
+    console.log(`Processing deadline reminders request from admin ${user.id}`);
+
+    // Validate email format
+    if (!recipient_email || !isValidEmail(recipient_email)) {
+      return new Response(
+        JSON.stringify({ error: "Valid email address is required" }),
+        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+    }
+
+    // Validate days threshold
+    const validatedThreshold = isValidDaysThreshold(days_threshold) ? days_threshold : 7;
+
+    console.log(`Sending reminders to ${recipient_email} with threshold of ${validatedThreshold} days`);
+
+    // Fetch applications with upcoming deadlines using service role
+    const { data: applications, error: fetchError } = await supabaseAdmin
       .from("applications")
       .select("*")
       .not("deadline", "is", null)
@@ -53,7 +151,10 @@ const handler = async (req: Request): Promise<Response> => {
 
     if (fetchError) {
       console.error("Error fetching applications:", fetchError);
-      throw fetchError;
+      return new Response(
+        JSON.stringify({ error: "Failed to fetch application data" }),
+        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
     }
 
     console.log(`Found ${applications?.length || 0} applications with deadlines`);
@@ -66,7 +167,7 @@ const handler = async (req: Request): Promise<Response> => {
       if (!app.deadline) return false;
       const deadlineDate = new Date(app.deadline);
       const diffDays = Math.ceil((deadlineDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-      return diffDays <= days_threshold;
+      return diffDays <= validatedThreshold;
     }).sort((a: Application, b: Application) => {
       return new Date(a.deadline!).getTime() - new Date(b.deadline!).getTime();
     });
@@ -91,19 +192,29 @@ const handler = async (req: Request): Promise<Response> => {
       return { label: `${diffDays} days left`, color: "#eab308" };
     };
 
+    // Escape HTML to prevent XSS in email content
+    const escapeHtml = (text: string): string => {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    };
+
     const applicationRows = upcomingDeadlines.map((app: Application) => {
       const status = getDeadlineStatus(app.deadline!);
       return `
         <tr>
           <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">
-            <strong>${app.opportunity_name}</strong><br>
-            <span style="color: #6b7280; font-size: 14px;">${app.organization}</span>
+            <strong>${escapeHtml(app.opportunity_name)}</strong><br>
+            <span style="color: #6b7280; font-size: 14px;">${escapeHtml(app.organization)}</span>
           </td>
-          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${app.opportunity_type}</td>
-          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${app.deadline}</td>
+          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(app.opportunity_type)}</td>
+          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(app.deadline || '')}</td>
           <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">
             <span style="background-color: ${status.color}20; color: ${status.color}; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">
-              ${status.label}
+              ${escapeHtml(status.label)}
             </span>
           </td>
         </tr>
@@ -167,16 +278,18 @@ const handler = async (req: Request): Promise<Response> => {
       JSON.stringify({ 
         message: `Reminder sent for ${upcomingDeadlines.length} applications`,
         sent: true,
-        applications_count: upcomingDeadlines.length,
-        email_response: emailResponse 
+        applications_count: upcomingDeadlines.length
       }),
       { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
+    // Log detailed error server-side only
     console.error("Error in send-deadline-reminders function:", error);
+    
+    // Return generic error message to client
     return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      JSON.stringify({ error: "An error occurred processing your request" }),
+      { status: 500, headers: { "Content-Type": "application/json", ...getCorsHeaders(req) } }
     );
   }
 };
