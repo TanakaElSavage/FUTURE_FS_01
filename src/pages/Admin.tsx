@@ -608,7 +608,20 @@ const Admin = () => {
                 <>
                   <Input placeholder="Skill Name" value={(formData.name as string) || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
                   <Input type="number" placeholder="Level (0-100)" value={(formData.level as number) || 80} onChange={(e) => setFormData({ ...formData, level: e.target.value })} min={0} max={100} />
-                  <Input placeholder="Category" value={(formData.category as string) || ''} onChange={(e) => setFormData({ ...formData, category: e.target.value })} />
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-2 block">Category</label>
+                    <select
+                      className="w-full p-2 bg-background border border-border rounded-md text-foreground"
+                      value={(formData.category as string) || 'Programming & Tech'}
+                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    >
+                      <option value="Programming & Tech">Programming & Tech</option>
+                      <option value="Hardware & Prototyping">Hardware & Prototyping</option>
+                      <option value="Research & Analysis">Research & Analysis</option>
+                      <option value="Leadership & Soft Skills">Leadership & Soft Skills</option>
+                      <option value="Others">Others</option>
+                    </select>
+                  </div>
                 </>
               )}
 

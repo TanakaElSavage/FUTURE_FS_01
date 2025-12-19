@@ -44,14 +44,7 @@ const defaultSettings: AboutSettings = {
   profilePhoto: "",
 };
 
-const defaultTimeline: TimelineEvent[] = [
-  { id: '1', year: "2018", title: "Started Programming Journey", description: "Began learning Python and web development", sort_order: 0 },
-  { id: '2', year: "2019", title: "First Hardware Project", description: "Built my first Arduino-based automation system", sort_order: 1 },
-  { id: '3', year: "2020", title: "Research Initiation", description: "Started contributing to academic research projects", sort_order: 2 },
-  { id: '4', year: "2021", title: "Leadership Roles", description: "Led multiple tech teams and community initiatives", sort_order: 3 },
-  { id: '5', year: "2022", title: "Major Project Launch", description: "Launched first startup prototype and won hackathons", sort_order: 4 },
-  { id: '6', year: "2023", title: "Expanding Impact", description: "Mentoring others and expanding research collaborations", sort_order: 5 },
-];
+// No default timeline - only show admin-provided data
 
 const fluencyColors: Record<string, string> = {
   'Native': 'bg-primary/20 text-primary',
@@ -64,7 +57,7 @@ export const About = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
   const [settings, setSettings] = useState<AboutSettings>(defaultSettings);
-  const [timeline, setTimeline] = useState<TimelineEvent[]>(defaultTimeline);
+  const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [interests, setInterests] = useState<Interest[]>([]);
 
@@ -87,7 +80,7 @@ export const About = () => {
         .select('*')
         .order('sort_order', { ascending: true });
       
-      if (timelineData && timelineData.length > 0) {
+      if (timelineData) {
         setTimeline(timelineData);
       }
 
@@ -193,7 +186,7 @@ export const About = () => {
                         ))}
                       </div>
                     ) : (
-                      <p className="font-medium">English, Shona, French</p>
+                      <p className="text-sm text-muted-foreground italic">No languages added yet.</p>
                     )}
                   </div>
                 </motion.div>
@@ -222,7 +215,7 @@ export const About = () => {
                         ))}
                       </div>
                     ) : (
-                      <p className="font-medium">AI, IoT, Robotics, Research</p>
+                      <p className="text-sm text-muted-foreground italic">No interests added yet.</p>
                     )}
                   </div>
                 </motion.div>
@@ -244,35 +237,41 @@ export const About = () => {
             <h3 className="font-display text-2xl font-semibold mb-8 gradient-text">
               My Journey
             </h3>
-            <div className="relative">
-              {/* Timeline Line */}
-              <div className="absolute left-4 top-0 bottom-0 w-px bg-gradient-to-b from-neon-cyan via-neon-purple to-neon-blue" />
+            {timeline.length > 0 ? (
+              <div className="relative">
+                {/* Timeline Line */}
+                <div className="absolute left-4 top-0 bottom-0 w-px bg-gradient-to-b from-neon-cyan via-neon-purple to-neon-blue" />
 
-              {timeline.map((item, index) => (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={isInView ? { opacity: 1, x: 0 } : {}}
-                  transition={{ delay: 0.4 + index * 0.1 }}
-                  className="relative pl-12 pb-8 last:pb-0"
-                >
-                  {/* Timeline Dot */}
-                  <div className="absolute left-0 w-8 h-8 rounded-full gradient-border flex items-center justify-center bg-background">
-                    <div className="w-3 h-3 rounded-full bg-primary" />
-                  </div>
+                {timeline.map((item, index) => (
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0, x: 20 }}
+                    animate={isInView ? { opacity: 1, x: 0 } : {}}
+                    transition={{ delay: 0.4 + index * 0.1 }}
+                    className="relative pl-12 pb-8 last:pb-0"
+                  >
+                    {/* Timeline Dot */}
+                    <div className="absolute left-0 w-8 h-8 rounded-full gradient-border flex items-center justify-center bg-background">
+                      <div className="w-3 h-3 rounded-full bg-primary" />
+                    </div>
 
-                  <div className="glass-card p-4 rounded-xl card-hover">
-                    <span className="text-primary font-display font-semibold">
-                      {item.year}
-                    </span>
-                    <h4 className="font-semibold mt-1">{item.title}</h4>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      {item.description}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
+                    <div className="glass-card p-4 rounded-xl card-hover">
+                      <span className="text-primary font-display font-semibold">
+                        {item.year}
+                      </span>
+                      <h4 className="font-semibold mt-1">{item.title}</h4>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {item.description}
+                      </p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground italic">No journey milestones added yet.</p>
+              </div>
+            )}
           </motion.div>
         </div>
       </div>
