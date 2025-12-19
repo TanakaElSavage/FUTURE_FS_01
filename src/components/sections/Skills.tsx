@@ -1,54 +1,29 @@
 import { motion } from "framer-motion";
 import { useInView } from "framer-motion";
-import { useRef } from "react";
-import { Code, Cpu, Users, Microscope } from "lucide-react";
+import { useRef, useState, useEffect } from "react";
+import { Code, Cpu, Users, Microscope, MoreHorizontal } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
-const skillCategories = [
-  {
-    title: "Programming & Tech",
-    icon: Code,
-    skills: [
-      { name: "Python", level: 90 },
-      { name: "JavaScript/TypeScript", level: 85 },
-      { name: "R Programming", level: 75 },
-      { name: "C/C++", level: 70 },
-      { name: "SQL", level: 80 },
-    ],
-  },
-  {
-    title: "Hardware & Prototyping",
-    icon: Cpu,
-    skills: [
-      { name: "Arduino", level: 88 },
-      { name: "Raspberry Pi", level: 85 },
-      { name: "Circuit Design", level: 75 },
-      { name: "3D Printing", level: 70 },
-      { name: "IoT Systems", level: 82 },
-    ],
-  },
-  {
-    title: "Research & Analysis",
-    icon: Microscope,
-    skills: [
-      { name: "Data Analysis", level: 85 },
-      { name: "Machine Learning", level: 78 },
-      { name: "Technical Writing", level: 90 },
-      { name: "Statistical Analysis", level: 80 },
-      { name: "Research Methods", level: 88 },
-    ],
-  },
-  {
-    title: "Leadership & Soft Skills",
-    icon: Users,
-    skills: [
-      { name: "Team Leadership", level: 92 },
-      { name: "Public Speaking", level: 88 },
-      { name: "Project Management", level: 85 },
-      { name: "Mentorship", level: 90 },
-      { name: "Problem Solving", level: 95 },
-    ],
-  },
-];
+interface Skill {
+  id: string;
+  name: string;
+  level: number | null;
+  category: string | null;
+}
+
+interface SkillCategory {
+  title: string;
+  icon: React.ComponentType<{ className?: string }>;
+  skills: Skill[];
+}
+
+const categoryConfig: Record<string, { icon: React.ComponentType<{ className?: string }>; order: number }> = {
+  "Programming & Tech": { icon: Code, order: 1 },
+  "Hardware & Prototyping": { icon: Cpu, order: 2 },
+  "Research & Analysis": { icon: Microscope, order: 3 },
+  "Leadership & Soft Skills": { icon: Users, order: 4 },
+  "Others": { icon: MoreHorizontal, order: 5 },
+};
 
 const SkillBar = ({ name, level, delay }: { name: string; level: number; delay: number }) => {
   const ref = useRef(null);
@@ -75,6 +50,60 @@ const SkillBar = ({ name, level, delay }: { name: string; level: number; delay: 
 export const Skills = () => {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
+  const [skillCategories, setSkillCategories] = useState<SkillCategory[]>([]);
+
+  useEffect(() => {
+    const fetchSkills = async () => {
+      const { data } = await supabase
+        .from('skills')
+        .select('*')
+        .order('name', { ascending: true });
+
+      if (data && data.length > 0) {
+        // Group skills by category
+        const grouped = data.reduce<Record<string, Skill[]>>((acc, skill) => {
+          // Normalize category name
+          let category = skill.category || "Others";
+          
+          // Map common variations to standard names
+          const categoryLower = category.toLowerCase();
+          if (categoryLower.includes('programming') || categoryLower.includes('tech')) {
+            category = "Programming & Tech";
+          } else if (categoryLower.includes('hardware') || categoryLower.includes('prototyping')) {
+            category = "Hardware & Prototyping";
+          } else if (categoryLower.includes('research') || categoryLower.includes('analysis')) {
+            category = "Research & Analysis";
+          } else if (categoryLower.includes('leadership') || categoryLower.includes('soft')) {
+            category = "Leadership & Soft Skills";
+          } else if (!categoryConfig[category]) {
+            category = "Others";
+          }
+          
+          if (!acc[category]) {
+            acc[category] = [];
+          }
+          acc[category].push(skill);
+          return acc;
+        }, {});
+
+        // Convert to array and sort by predefined order
+        const categories: SkillCategory[] = Object.entries(grouped)
+          .map(([title, skills]) => ({
+            title,
+            icon: categoryConfig[title]?.icon || MoreHorizontal,
+            skills,
+          }))
+          .sort((a, b) => {
+            const orderA = categoryConfig[a.title]?.order || 999;
+            const orderB = categoryConfig[b.title]?.order || 999;
+            return orderA - orderB;
+          });
+
+        setSkillCategories(categories);
+      }
+    };
+    fetchSkills();
+  }, []);
 
   return (
     <section id="skills" className="py-24 relative" ref={ref}>
@@ -92,35 +121,47 @@ export const Skills = () => {
           <p className="section-subtitle">Technologies and abilities I've mastered</p>
         </motion.div>
 
-        <div className="grid md:grid-cols-2 gap-8">
-          {skillCategories.map((category, categoryIndex) => (
-            <motion.div
-              key={category.title}
-              initial={{ opacity: 0, y: 30 }}
-              animate={isInView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.6, delay: categoryIndex * 0.15 }}
-              className="glass-card p-6 rounded-2xl card-hover"
-            >
-              <div className="flex items-center gap-4 mb-6">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center">
-                  <category.icon className="h-6 w-6 text-background" />
+        {skillCategories.length > 0 ? (
+          <div className="grid md:grid-cols-2 gap-8">
+            {skillCategories.map((category, categoryIndex) => (
+              <motion.div
+                key={category.title}
+                initial={{ opacity: 0, y: 30 }}
+                animate={isInView ? { opacity: 1, y: 0 } : {}}
+                transition={{ duration: 0.6, delay: categoryIndex * 0.15 }}
+                className="glass-card p-6 rounded-2xl card-hover"
+              >
+                <div className="flex items-center gap-4 mb-6">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center">
+                    <category.icon className="h-6 w-6 text-white" />
+                  </div>
+                  <h3 className="font-display text-xl font-semibold text-foreground">
+                    {category.title}
+                  </h3>
                 </div>
-                <h3 className="font-display text-xl font-semibold">
-                  {category.title}
-                </h3>
-              </div>
 
-              {category.skills.map((skill, skillIndex) => (
-                <SkillBar
-                  key={skill.name}
-                  name={skill.name}
-                  level={skill.level}
-                  delay={categoryIndex * 0.1 + skillIndex * 0.1}
-                />
-              ))}
-            </motion.div>
-          ))}
-        </div>
+                {category.skills.map((skill, skillIndex) => (
+                  <SkillBar
+                    key={skill.id}
+                    name={skill.name}
+                    level={skill.level || 0}
+                    delay={categoryIndex * 0.1 + skillIndex * 0.1}
+                  />
+                ))}
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={isInView ? { opacity: 1, y: 0 } : {}}
+            transition={{ duration: 0.6 }}
+            className="text-center py-12"
+          >
+            <Code className="h-16 w-16 mx-auto text-muted-foreground/30 mb-4" />
+            <p className="text-muted-foreground">No skills added yet.</p>
+          </motion.div>
+        )}
       </div>
     </section>
   );
