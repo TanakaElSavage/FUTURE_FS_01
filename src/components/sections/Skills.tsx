@@ -17,13 +17,16 @@ interface SkillCategory {
   skills: Skill[];
 }
 
-const categoryConfig: Record<string, { icon: React.ComponentType<{ className?: string }>; order: number }> = {
-  "Programming & Tech": { icon: Code, order: 1 },
-  "Hardware & Prototyping": { icon: Cpu, order: 2 },
-  "Research & Analysis": { icon: Microscope, order: 3 },
-  "Leadership & Soft Skills": { icon: Users, order: 4 },
-  "Others": { icon: MoreHorizontal, order: 5 },
-};
+const SKILL_CATEGORIES = [
+  { name: "Programming & Tech", icon: Code, order: 1 },
+  { name: "Hardware & Prototyping", icon: Cpu, order: 2 },
+  { name: "Research & Analysis", icon: Microscope, order: 3 },
+  { name: "Leadership & Soft Skills", icon: Users, order: 4 },
+  { name: "Others", icon: MoreHorizontal, order: 5 },
+];
+
+const categoryConfig: Record<string, { icon: React.ComponentType<{ className?: string }>; order: number }> = 
+  Object.fromEntries(SKILL_CATEGORIES.map(c => [c.name, { icon: c.icon, order: c.order }]));
 
 const SkillBar = ({ name, level, delay }: { name: string; level: number; delay: number }) => {
   const ref = useRef(null);
@@ -131,11 +134,11 @@ export const Skills = () => {
                 transition={{ duration: 0.6, delay: categoryIndex * 0.15 }}
                 className="glass-card p-6 rounded-2xl card-hover"
               >
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center">
-                    <category.icon className="h-6 w-6 text-white" />
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg">
+                    <category.icon className="h-5 w-5 text-primary-foreground" />
                   </div>
-                  <h3 className="font-display text-xl font-semibold text-foreground">
+                  <h3 className="font-display text-xl font-bold text-foreground">
                     {category.title}
                   </h3>
                 </div>
