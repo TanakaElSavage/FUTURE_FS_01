@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
-import { Heart, Calendar, MapPin } from "lucide-react";
+import { Heart, Calendar, Play, Image as ImageIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 interface VolunteerWork {
   id: string;
@@ -11,10 +12,12 @@ interface VolunteerWork {
   start_date: string | null;
   end_date: string | null;
   impact: string | null;
+  media_urls: string[] | null;
 }
 
 export const Volunteer = () => {
   const [volunteerWork, setVolunteerWork] = useState<VolunteerWork[]>([]);
+  const [selectedMedia, setSelectedMedia] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -28,6 +31,8 @@ export const Volunteer = () => {
   }, []);
 
   if (volunteerWork.length === 0) return null;
+
+  const isVideo = (url: string) => url.match(/\.(mp4|webm|mov)$/i);
 
   return (
     <section id="volunteer" className="py-20 relative">
@@ -78,10 +83,39 @@ export const Volunteer = () => {
                     <p className="text-muted-foreground mb-3">{work.description}</p>
                   )}
                   {work.impact && (
-                    <div className="bg-primary/10 rounded-lg p-3 border border-primary/20">
+                    <div className="bg-primary/10 rounded-lg p-3 border border-primary/20 mb-4">
                       <p className="text-sm text-foreground">
                         <span className="font-semibold text-primary">Impact:</span> {work.impact}
                       </p>
+                    </div>
+                  )}
+                  
+                  {/* Media Gallery */}
+                  {work.media_urls && work.media_urls.length > 0 && (
+                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-4">
+                      {work.media_urls.slice(0, 4).map((url, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setSelectedMedia(url)}
+                          className="relative aspect-video rounded-lg overflow-hidden group"
+                        >
+                          {isVideo(url) ? (
+                            <>
+                              <video src={url} className="w-full h-full object-cover" muted />
+                              <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+                                <Play className="h-6 w-6 text-white" />
+                              </div>
+                            </>
+                          ) : (
+                            <img src={url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                          )}
+                          {i === 3 && work.media_urls && work.media_urls.length > 4 && (
+                            <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                              <span className="text-white font-semibold">+{work.media_urls.length - 4}</span>
+                            </div>
+                          )}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -90,6 +124,19 @@ export const Volunteer = () => {
           ))}
         </div>
       </div>
+
+      {/* Media Lightbox */}
+      <Dialog open={!!selectedMedia} onOpenChange={() => setSelectedMedia(null)}>
+        <DialogContent className="max-w-4xl p-0 overflow-hidden">
+          {selectedMedia && (
+            isVideo(selectedMedia) ? (
+              <video src={selectedMedia} controls autoPlay className="w-full max-h-[80vh]" />
+            ) : (
+              <img src={selectedMedia} alt="" className="w-full max-h-[80vh] object-contain" />
+            )
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 };

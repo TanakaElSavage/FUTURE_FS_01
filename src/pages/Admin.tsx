@@ -11,13 +11,16 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { 
   Plus, Trash2, Edit2, Save, X, LogOut, 
-  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles, ClipboardList, Download, Mail, Filter
+  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles, ClipboardList, Download, Mail, Filter, GraduationCap, Award
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import ImageUpload from '@/components/admin/ImageUpload';
+import ImageCropUpload from '@/components/admin/ImageCropUpload';
+import MediaUpload from '@/components/admin/MediaUpload';
+import FileUpload from '@/components/admin/FileUpload';
 import { SortableList } from '@/components/admin/SortableList';
 
-type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'timeline' | 'languages' | 'interests' | 'applications' | 'settings';
+type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'timeline' | 'languages' | 'interests' | 'applications' | 'education' | 'certificates' | 'settings';
 
 interface ContactSettings {
   email: string;
@@ -82,6 +85,32 @@ interface VolunteerWork {
   start_date: string | null;
   end_date: string | null;
   impact: string | null;
+  media_urls: string[] | null;
+  sort_order?: number | null;
+}
+
+interface Education {
+  id: string;
+  school_name: string;
+  degree: string | null;
+  field_of_study: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  description: string | null;
+  certificates: string[] | null;
+  transcripts: string[] | null;
+  sort_order?: number | null;
+}
+
+interface Certificate {
+  id: string;
+  title: string;
+  issuing_organization: string;
+  issue_date: string | null;
+  expiry_date: string | null;
+  credential_id: string | null;
+  credential_url: string | null;
+  image_url: string | null;
   sort_order?: number | null;
 }
 
@@ -171,6 +200,8 @@ const Admin = () => {
   const [languages, setLanguages] = useState<Language[]>([]);
   const [interests, setInterests] = useState<Interest[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
+  const [education, setEducation] = useState<Education[]>([]);
+  const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [contactSettings, setContactSettings] = useState<ContactSettings>({
     email: '',
     phone: '',
@@ -246,6 +277,12 @@ const Admin = () => {
     } else if (activeTab === 'applications') {
       const { data } = await supabase.from('applications').select('*').order('created_at', { ascending: false });
       setApplications(data || []);
+    } else if (activeTab === 'education') {
+      const { data } = await supabase.from('education').select('*').order('sort_order', { ascending: true });
+      setEducation(data || []);
+    } else if (activeTab === 'certificates') {
+      const { data } = await supabase.from('certificates').select('*').order('sort_order', { ascending: true });
+      setCertificates(data || []);
     } else if (activeTab === 'settings') {
       const { data: contactData } = await supabase.from('site_settings').select('*').eq('key', 'contact_info').maybeSingle();
       if (contactData?.value && typeof contactData.value === 'object' && !Array.isArray(contactData.value)) {
@@ -317,11 +354,43 @@ const Admin = () => {
           start_date: formData.start_date as string,
           end_date: formData.end_date as string,
           impact: formData.impact as string,
+          media_urls: (formData.media_urls as string[]) || [],
         };
         if (editingId) {
           await supabase.from('volunteer_work').update(data).eq('id', editingId);
         } else {
           await supabase.from('volunteer_work').insert(data);
+        }
+      } else if (activeTab === 'education') {
+        const data = {
+          school_name: formData.school_name as string,
+          degree: formData.degree as string,
+          field_of_study: formData.field_of_study as string,
+          start_date: formData.start_date as string,
+          end_date: formData.end_date as string,
+          description: formData.description as string,
+          certificates: (formData.certificates as string[]) || [],
+          transcripts: (formData.transcripts as string[]) || [],
+        };
+        if (editingId) {
+          await supabase.from('education').update(data).eq('id', editingId);
+        } else {
+          await supabase.from('education').insert(data);
+        }
+      } else if (activeTab === 'certificates') {
+        const data = {
+          title: formData.title as string,
+          issuing_organization: formData.issuing_organization as string,
+          issue_date: formData.issue_date as string,
+          expiry_date: formData.expiry_date as string,
+          credential_id: formData.credential_id as string,
+          credential_url: formData.credential_url as string,
+          image_url: formData.image_url as string,
+        };
+        if (editingId) {
+          await supabase.from('certificates').update(data).eq('id', editingId);
+        } else {
+          await supabase.from('certificates').insert(data);
         }
       } else if (activeTab === 'experience') {
         const data = {
@@ -509,11 +578,13 @@ const Admin = () => {
     { id: 'projects' as Tab, label: 'Projects', icon: Briefcase },
     { id: 'achievements' as Tab, label: 'Achievements', icon: Trophy },
     { id: 'skills' as Tab, label: 'Skills', icon: Code },
+    { id: 'education' as Tab, label: 'Education', icon: GraduationCap },
+    { id: 'certificates' as Tab, label: 'Certificates', icon: Award },
     { id: 'volunteer' as Tab, label: 'Volunteer', icon: Heart },
     { id: 'experience' as Tab, label: 'Experience', icon: Building2 },
     { id: 'blog' as Tab, label: 'Blog', icon: FileText },
     { id: 'goals' as Tab, label: 'Goals', icon: Target },
-    { id: 'timeline' as Tab, label: 'Timeline', icon: Clock },
+    { id: 'timeline' as Tab, label: 'Journey', icon: Clock },
     { id: 'languages' as Tab, label: 'Languages', icon: Globe },
     { id: 'interests' as Tab, label: 'Interests', icon: Sparkles },
     { id: 'applications' as Tab, label: 'Applications', icon: ClipboardList },
@@ -529,10 +600,12 @@ const Admin = () => {
       experience: 'work experience',
       blog: 'blog post',
       goals: 'goal',
-      timeline: 'timeline event',
+      timeline: 'journey event',
       languages: 'language',
       interests: 'interest',
       applications: 'application',
+      education: 'education',
+      certificates: 'certificate',
       settings: 'settings',
     };
     return labels[activeTab];
@@ -690,6 +763,64 @@ const Admin = () => {
                     <Input placeholder="End Date" value={(formData.end_date as string) || ''} onChange={(e) => setFormData({ ...formData, end_date: e.target.value })} />
                   </div>
                   <Textarea placeholder="Impact" value={(formData.impact as string) || ''} onChange={(e) => setFormData({ ...formData, impact: e.target.value })} />
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Photos & Videos</label>
+                    <MediaUpload
+                      currentMediaUrls={(formData.media_urls as string[]) || []}
+                      onMediaUpdated={(urls) => setFormData({ ...formData, media_urls: urls })}
+                      folder="volunteer"
+                      allowVideo={true}
+                    />
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'education' && (
+                <>
+                  <Input placeholder="School Name" value={(formData.school_name as string) || ''} onChange={(e) => setFormData({ ...formData, school_name: e.target.value })} />
+                  <Input placeholder="Degree (e.g., Bachelor's, Master's)" value={(formData.degree as string) || ''} onChange={(e) => setFormData({ ...formData, degree: e.target.value })} />
+                  <Input placeholder="Field of Study" value={(formData.field_of_study as string) || ''} onChange={(e) => setFormData({ ...formData, field_of_study: e.target.value })} />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input placeholder="Start Date" value={(formData.start_date as string) || ''} onChange={(e) => setFormData({ ...formData, start_date: e.target.value })} />
+                    <Input placeholder="End Date" value={(formData.end_date as string) || ''} onChange={(e) => setFormData({ ...formData, end_date: e.target.value })} />
+                  </div>
+                  <Textarea placeholder="Description" value={(formData.description as string) || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Certificates</label>
+                    <FileUpload
+                      currentFileUrls={(formData.certificates as string[]) || []}
+                      onFilesUpdated={(urls) => setFormData({ ...formData, certificates: urls })}
+                      folder="education/certificates"
+                      label="Certificates"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Transcripts</label>
+                    <FileUpload
+                      currentFileUrls={(formData.transcripts as string[]) || []}
+                      onFilesUpdated={(urls) => setFormData({ ...formData, transcripts: urls })}
+                      folder="education/transcripts"
+                      label="Transcripts"
+                    />
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'certificates' && (
+                <>
+                  <ImageUpload
+                    currentImageUrl={(formData.image_url as string) || undefined}
+                    onImageUploaded={(url) => setFormData({ ...formData, image_url: url })}
+                    folder="certificates"
+                  />
+                  <Input placeholder="Certificate Title" value={(formData.title as string) || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
+                  <Input placeholder="Issuing Organization" value={(formData.issuing_organization as string) || ''} onChange={(e) => setFormData({ ...formData, issuing_organization: e.target.value })} />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input placeholder="Issue Date" value={(formData.issue_date as string) || ''} onChange={(e) => setFormData({ ...formData, issue_date: e.target.value })} />
+                    <Input placeholder="Expiry Date (optional)" value={(formData.expiry_date as string) || ''} onChange={(e) => setFormData({ ...formData, expiry_date: e.target.value })} />
+                  </div>
+                  <Input placeholder="Credential ID" value={(formData.credential_id as string) || ''} onChange={(e) => setFormData({ ...formData, credential_id: e.target.value })} />
+                  <Input placeholder="Credential URL" value={(formData.credential_url as string) || ''} onChange={(e) => setFormData({ ...formData, credential_url: e.target.value })} />
                 </>
               )}
 

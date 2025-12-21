@@ -146,6 +146,93 @@ export type Database = {
         }
         Relationships: []
       }
+      certificates: {
+        Row: {
+          created_at: string | null
+          credential_id: string | null
+          credential_url: string | null
+          expiry_date: string | null
+          id: string
+          image_url: string | null
+          issue_date: string | null
+          issuing_organization: string
+          sort_order: number | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          credential_id?: string | null
+          credential_url?: string | null
+          expiry_date?: string | null
+          id?: string
+          image_url?: string | null
+          issue_date?: string | null
+          issuing_organization: string
+          sort_order?: number | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          credential_id?: string | null
+          credential_url?: string | null
+          expiry_date?: string | null
+          id?: string
+          image_url?: string | null
+          issue_date?: string | null
+          issuing_organization?: string
+          sort_order?: number | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      education: {
+        Row: {
+          certificates: string[] | null
+          created_at: string | null
+          degree: string | null
+          description: string | null
+          end_date: string | null
+          field_of_study: string | null
+          id: string
+          school_name: string
+          sort_order: number | null
+          start_date: string | null
+          transcripts: string[] | null
+          updated_at: string | null
+        }
+        Insert: {
+          certificates?: string[] | null
+          created_at?: string | null
+          degree?: string | null
+          description?: string | null
+          end_date?: string | null
+          field_of_study?: string | null
+          id?: string
+          school_name: string
+          sort_order?: number | null
+          start_date?: string | null
+          transcripts?: string[] | null
+          updated_at?: string | null
+        }
+        Update: {
+          certificates?: string[] | null
+          created_at?: string | null
+          degree?: string | null
+          description?: string | null
+          end_date?: string | null
+          field_of_study?: string | null
+          id?: string
+          school_name?: string
+          sort_order?: number | null
+          start_date?: string | null
+          transcripts?: string[] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       goals: {
         Row: {
           category: string | null
@@ -406,6 +493,7 @@ export type Database = {
           id: string
           image_url: string | null
           impact: string | null
+          media_urls: string[] | null
           organization: string
           role: string | null
           sort_order: number | null
@@ -419,6 +507,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           impact?: string | null
+          media_urls?: string[] | null
           organization: string
           role?: string | null
           sort_order?: number | null
@@ -432,6 +521,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           impact?: string | null
+          media_urls?: string[] | null
           organization?: string
           role?: string | null
           sort_order?: number | null
