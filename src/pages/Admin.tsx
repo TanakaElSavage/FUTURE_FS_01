@@ -56,6 +56,7 @@ interface Project {
   github_url: string | null;
   live_url: string | null;
   image_url: string | null;
+  image_urls: string[] | null;
   collaborators: Collaborator[] | null;
   sort_order?: number | null;
 }
@@ -113,6 +114,7 @@ interface Certificate {
   credential_id: string | null;
   credential_url: string | null;
   image_url: string | null;
+  image_urls: string[] | null;
   sort_order?: number | null;
 }
 
@@ -669,11 +671,15 @@ const Admin = () => {
             <div className="grid gap-4">
               {activeTab === 'projects' && (
                 <>
-                  <ImageUpload
-                    currentImageUrl={(formData.image_url as string) || undefined}
-                    onImageUploaded={(url) => setFormData({ ...formData, image_url: url })}
-                    folder="projects"
-                  />
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-2 block">Project Images</label>
+                    <MediaUpload
+                      currentMediaUrls={(formData.image_urls as string[]) || []}
+                      onMediaUpdated={(urls) => setFormData({ ...formData, image_urls: urls })}
+                      folder="projects"
+                      allowVideo={false}
+                    />
+                  </div>
                   <Input placeholder="Title" value={(formData.title as string) || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
                   <Textarea placeholder="Description" value={(formData.description as string) || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
                   <Input placeholder="Tech Stack (comma separated)" value={(formData.tech_stack as string) || ''} onChange={(e) => setFormData({ ...formData, tech_stack: e.target.value })} />
@@ -814,11 +820,15 @@ const Admin = () => {
 
               {activeTab === 'certificates' && (
                 <>
-                  <ImageUpload
-                    currentImageUrl={(formData.image_url as string) || undefined}
-                    onImageUploaded={(url) => setFormData({ ...formData, image_url: url })}
-                    folder="certificates"
-                  />
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-2 block">Certificate Images</label>
+                    <MediaUpload
+                      currentMediaUrls={(formData.image_urls as string[]) || []}
+                      onMediaUpdated={(urls) => setFormData({ ...formData, image_urls: urls })}
+                      folder="certificates"
+                      allowVideo={false}
+                    />
+                  </div>
                   <Input placeholder="Certificate Title" value={(formData.title as string) || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
                   <Input placeholder="Issuing Organization" value={(formData.issuing_organization as string) || ''} onChange={(e) => setFormData({ ...formData, issuing_organization: e.target.value })} />
                   <div className="grid grid-cols-2 gap-4">
