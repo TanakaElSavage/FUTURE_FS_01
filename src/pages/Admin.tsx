@@ -65,7 +65,9 @@ interface Achievement {
   title: string;
   description: string | null;
   date: string | null;
+  icon: string | null;
   image_url: string | null;
+  image_urls: string[] | null;
   sort_order?: number | null;
 }
 
@@ -694,11 +696,15 @@ const Admin = () => {
 
               {activeTab === 'achievements' && (
                 <>
-                  <ImageUpload
-                    currentImageUrl={(formData.image_url as string) || undefined}
-                    onImageUploaded={(url) => setFormData({ ...formData, image_url: url })}
-                    folder="achievements"
-                  />
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-2 block">Achievement Images</label>
+                    <MediaUpload
+                      currentMediaUrls={(formData.image_urls as string[]) || []}
+                      onMediaUpdated={(urls) => setFormData({ ...formData, image_urls: urls })}
+                      folder="achievements"
+                      allowVideo={false}
+                    />
+                  </div>
                   <Input placeholder="Title" value={(formData.title as string) || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
                   <Textarea placeholder="Description" value={(formData.description as string) || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
                   <Input placeholder="Date (e.g., 2024)" value={(formData.date as string) || ''} onChange={(e) => setFormData({ ...formData, date: e.target.value })} />
