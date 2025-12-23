@@ -157,6 +157,7 @@ export type Database = {
           expiry_date: string | null
           id: string
           image_url: string | null
+          image_urls: string[] | null
           issue_date: string | null
           issuing_organization: string
           sort_order: number | null
@@ -170,6 +171,7 @@ export type Database = {
           expiry_date?: string | null
           id?: string
           image_url?: string | null
+          image_urls?: string[] | null
           issue_date?: string | null
           issuing_organization: string
           sort_order?: number | null
@@ -183,6 +185,7 @@ export type Database = {
           expiry_date?: string | null
           id?: string
           image_url?: string | null
+          image_urls?: string[] | null
           issue_date?: string | null
           issuing_organization?: string
           sort_order?: number | null
@@ -354,6 +357,7 @@ export type Database = {
           github_url: string | null
           id: string
           image_url: string | null
+          image_urls: string[] | null
           live_url: string | null
           sort_order: number | null
           tech_stack: string[] | null
@@ -369,6 +373,7 @@ export type Database = {
           github_url?: string | null
           id?: string
           image_url?: string | null
+          image_urls?: string[] | null
           live_url?: string | null
           sort_order?: number | null
           tech_stack?: string[] | null
@@ -384,6 +389,7 @@ export type Database = {
           github_url?: string | null
           id?: string
           image_url?: string | null
+          image_urls?: string[] | null
           live_url?: string | null
           sort_order?: number | null
           tech_stack?: string[] | null
