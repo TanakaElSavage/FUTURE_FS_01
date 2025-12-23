@@ -22,6 +22,7 @@ export type Database = {
           icon: string | null
           id: string
           image_url: string | null
+          image_urls: string[] | null
           sort_order: number | null
           title: string
           updated_at: string | null
@@ -33,6 +34,7 @@ export type Database = {
           icon?: string | null
           id?: string
           image_url?: string | null
+          image_urls?: string[] | null
           sort_order?: number | null
           title: string
           updated_at?: string | null
@@ -44,6 +46,7 @@ export type Database = {
           icon?: string | null
           id?: string
           image_url?: string | null
+          image_urls?: string[] | null
           sort_order?: number | null
           title?: string
           updated_at?: string | null
