@@ -798,21 +798,19 @@ const Admin = () => {
                   </div>
                   <Textarea placeholder="Description" value={(formData.description as string) || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
                   <div>
-                    <label className="block text-sm font-medium mb-2">Certificates</label>
-                    <FileUpload
-                      currentFileUrls={(formData.certificates as string[]) || []}
-                      onFilesUpdated={(urls) => setFormData({ ...formData, certificates: urls })}
+                    <label className="block text-sm font-medium mb-2">Certificates (Images & Documents)</label>
+                    <MediaUpload
+                      currentMediaUrls={(formData.certificates as string[]) || []}
+                      onMediaUpdated={(urls) => setFormData({ ...formData, certificates: urls })}
                       folder="education/certificates"
-                      label="Certificates"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-2">Transcripts</label>
-                    <FileUpload
-                      currentFileUrls={(formData.transcripts as string[]) || []}
-                      onFilesUpdated={(urls) => setFormData({ ...formData, transcripts: urls })}
+                    <label className="block text-sm font-medium mb-2">Transcripts (Images & Documents)</label>
+                    <MediaUpload
+                      currentMediaUrls={(formData.transcripts as string[]) || []}
+                      onMediaUpdated={(urls) => setFormData({ ...formData, transcripts: urls })}
                       folder="education/transcripts"
-                      label="Transcripts"
                     />
                   </div>
                 </>
