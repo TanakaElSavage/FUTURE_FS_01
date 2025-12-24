@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
-import { GraduationCap, Calendar, FileText, ExternalLink } from "lucide-react";
+import { GraduationCap, Calendar, FileText, Images } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { EducationDetailModal } from "./EducationDetailModal";
 
 interface Education {
   id: string;
@@ -17,6 +18,7 @@ interface Education {
 
 export const Education = () => {
   const [education, setEducation] = useState<Education[]>([]);
+  const [selectedEducation, setSelectedEducation] = useState<Education | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -28,6 +30,15 @@ export const Education = () => {
     };
     fetchData();
   }, []);
+
+  const getDocumentCount = (edu: Education) => {
+    return (edu.certificates?.length || 0) + (edu.transcripts?.length || 0);
+  };
+
+  const getPreviewImage = (edu: Education) => {
+    const allDocs = [...(edu.certificates || []), ...(edu.transcripts || [])];
+    return allDocs.find(url => /\.(jpg|jpeg|png|webp|gif)$/i.test(url));
+  };
 
   if (education.length === 0) return null;
 
@@ -50,98 +61,80 @@ export const Education = () => {
         </motion.div>
 
         <div className="max-w-4xl mx-auto space-y-6">
-          {education.map((edu, index) => (
-            <motion.div
-              key={edu.id}
-              initial={{ opacity: 0, x: index % 2 === 0 ? -20 : 20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: index * 0.1 }}
-              className="glass-card p-6 card-hover"
-            >
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-blue/20 to-neon-purple/20 flex items-center justify-center flex-shrink-0">
-                  <GraduationCap className="h-6 w-6 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-display text-xl font-semibold text-foreground mb-1">
-                    {edu.school_name}
-                  </h3>
-                  {edu.degree && (
-                    <p className="text-primary font-medium mb-1">
-                      {edu.degree}
-                      {edu.field_of_study && ` in ${edu.field_of_study}`}
-                    </p>
+          {education.map((edu, index) => {
+            const docCount = getDocumentCount(edu);
+            const previewImage = getPreviewImage(edu);
+            
+            return (
+              <motion.div
+                key={edu.id}
+                initial={{ opacity: 0, x: index % 2 === 0 ? -20 : 20 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: index * 0.1 }}
+                className="glass-card p-6 card-hover cursor-pointer"
+                onClick={() => setSelectedEducation(edu)}
+              >
+                <div className="flex items-start gap-4">
+                  {previewImage ? (
+                    <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 relative group">
+                      <img 
+                        src={previewImage} 
+                        alt={edu.school_name}
+                        className="w-full h-full object-cover"
+                      />
+                      {docCount > 1 && (
+                        <div className="absolute inset-0 bg-background/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span className="text-xs font-medium flex items-center gap-1">
+                            <Images className="h-3 w-3" />
+                            {docCount}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-neon-blue/20 to-neon-purple/20 flex items-center justify-center flex-shrink-0">
+                      <GraduationCap className="h-6 w-6 text-primary" />
+                    </div>
                   )}
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="h-4 w-4" />
-                      {edu.start_date} - {edu.end_date || 'Present'}
-                    </span>
+                  <div className="flex-1">
+                    <h3 className="font-display text-xl font-semibold text-foreground mb-1">
+                      {edu.school_name}
+                    </h3>
+                    {edu.degree && (
+                      <p className="text-primary font-medium mb-1">
+                        {edu.degree}
+                        {edu.field_of_study && ` in ${edu.field_of_study}`}
+                      </p>
+                    )}
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="h-4 w-4" />
+                        {edu.start_date} - {edu.end_date || 'Present'}
+                      </span>
+                      {docCount > 0 && (
+                        <span className="flex items-center gap-1">
+                          <FileText className="h-4 w-4" />
+                          {docCount} document{docCount > 1 ? 's' : ''}
+                        </span>
+                      )}
+                    </div>
+                    {edu.description && (
+                      <p className="text-muted-foreground line-clamp-2">{edu.description}</p>
+                    )}
                   </div>
-                  {edu.description && (
-                    <p className="text-muted-foreground mb-4">{edu.description}</p>
-                  )}
-                  
-                  {/* Certificates */}
-                  {edu.certificates && edu.certificates.length > 0 && (
-                    <div className="mb-3">
-                      <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-primary" />
-                        Certificates
-                      </h4>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                        {edu.certificates.map((cert, i) => (
-                          <a
-                            key={i}
-                            href={cert}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-2 p-2 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors text-sm"
-                          >
-                            {cert.match(/\.(jpg|jpeg|png|webp)$/i) ? (
-                              <img src={cert} alt="Certificate" className="w-8 h-8 object-cover rounded" />
-                            ) : (
-                              <FileText className="h-4 w-4 text-primary" />
-                            )}
-                            <span className="truncate">Certificate {i + 1}</span>
-                            <ExternalLink className="h-3 w-3 ml-auto flex-shrink-0" />
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* Transcripts */}
-                  {edu.transcripts && edu.transcripts.length > 0 && (
-                    <div>
-                      <h4 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-primary" />
-                        Transcripts
-                      </h4>
-                      <div className="flex flex-wrap gap-2">
-                        {edu.transcripts.map((trans, i) => (
-                          <a
-                            key={i}
-                            href={trans}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors text-sm"
-                          >
-                            <FileText className="h-4 w-4 text-primary" />
-                            Transcript {i + 1}
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            );
+          })}
         </div>
       </div>
+
+      <EducationDetailModal
+        education={selectedEducation}
+        isOpen={!!selectedEducation}
+        onClose={() => setSelectedEducation(null)}
+      />
     </section>
   );
 };
