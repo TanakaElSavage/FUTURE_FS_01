@@ -123,13 +123,13 @@ export const Blog = () => {
           viewport={{ once: true }}
           className="text-center mb-16"
         >
-          <h2 className="section-title">
+          <h2 className="section-title font-display">
             <span className="gradient-text">Blog & Articles</span>
           </h2>
+          <div className="neon-line max-w-xs mx-auto mb-4" />
           <p className="section-subtitle">
             Thoughts, tutorials, and event recaps
           </p>
-          <div className="neon-line max-w-xs mx-auto" />
         </motion.div>
 
         {/* Category Filter */}

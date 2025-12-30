@@ -53,13 +53,13 @@ export const Certificates = () => {
             viewport={{ once: true }}
             className="text-center mb-16"
           >
-            <h2 className="section-title">
-              <span className="gradient-text">Certifications</span>
-            </h2>
-            <p className="section-subtitle">
-              Professional certifications and online courses
-            </p>
-            <div className="neon-line max-w-xs mx-auto" />
+          <h2 className="section-title font-display">
+            <span className="gradient-text">Certifications</span>
+          </h2>
+          <div className="neon-line max-w-xs mx-auto mb-4" />
+          <p className="section-subtitle">
+            Professional certifications and online courses
+          </p>
           </motion.div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">

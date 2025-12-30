@@ -43,13 +43,13 @@ export const Volunteer = () => {
           viewport={{ once: true }}
           className="text-center mb-16"
         >
-          <h2 className="section-title">
+          <h2 className="section-title font-display">
             <span className="gradient-text">Volunteer Work</span>
           </h2>
+          <div className="neon-line max-w-xs mx-auto mb-4" />
           <p className="section-subtitle">
             Giving back to the community and making a difference
           </p>
-          <div className="neon-line max-w-xs mx-auto" />
         </motion.div>
 
         <div className="max-w-4xl mx-auto space-y-6">
