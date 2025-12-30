@@ -15,8 +15,10 @@ import { Contact } from "@/components/sections/Contact";
 import { Footer } from "@/components/layout/Footer";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { ScrollProgress } from "@/components/layout/ScrollProgress";
+import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 
 const Index = () => {
+  useKeyboardNavigation();
   const [isDark, setIsDark] = useState(true);
 
   useEffect(() => {
