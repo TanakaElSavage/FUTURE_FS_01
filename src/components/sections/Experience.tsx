@@ -39,13 +39,13 @@ export const Experience = () => {
           viewport={{ once: true }}
           className="text-center mb-16"
         >
-          <h2 className="section-title">
+          <h2 className="section-title font-display">
             <span className="gradient-text">Work Experience</span>
           </h2>
+          <div className="neon-line max-w-xs mx-auto mb-4" />
           <p className="section-subtitle">
             Professional journey and career milestones
           </p>
-          <div className="neon-line max-w-xs mx-auto" />
         </motion.div>
 
         <div className="max-w-4xl mx-auto">
