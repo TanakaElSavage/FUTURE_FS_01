@@ -26,30 +26,20 @@ export const Hero = () => {
 
   useEffect(() => {
     const fetchSettings = async () => {
-      // Fetch about info for name and profile photo
-      const { data: aboutData } = await supabase
-        .from('site_settings')
-        .select('value')
-        .eq('key', 'about_info')
-        .maybeSingle();
-      
-      // Fetch contact info for social links
-      const { data: contactData } = await supabase
-        .from('site_settings')
-        .select('value')
-        .eq('key', 'contact_info')
-        .maybeSingle();
+      // Use secure functions to get public info
+      const { data: aboutData } = await supabase.rpc('get_public_about_info');
+      const { data: contactData } = await supabase.rpc('get_public_contact_info');
 
       const newSettings = { ...defaultSettings };
       
-      if (aboutData?.value && typeof aboutData.value === 'object' && !Array.isArray(aboutData.value)) {
-        const about = aboutData.value as Record<string, string>;
+      if (aboutData && typeof aboutData === 'object' && !Array.isArray(aboutData)) {
+        const about = aboutData as Record<string, string>;
         if (about.name) newSettings.name = about.name;
         if (about.profilePhoto) newSettings.profilePhoto = about.profilePhoto;
       }
 
-      if (contactData?.value && typeof contactData.value === 'object' && !Array.isArray(contactData.value)) {
-        const contact = contactData.value as Record<string, string>;
+      if (contactData && typeof contactData === 'object') {
+        const contact = contactData as Record<string, string>;
         if (contact.github) newSettings.github = contact.github;
         if (contact.linkedin) newSettings.linkedin = contact.linkedin;
         if (contact.email) newSettings.email = contact.email;
