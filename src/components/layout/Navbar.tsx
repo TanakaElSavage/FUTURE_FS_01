@@ -26,12 +26,27 @@ interface NavbarProps {
 export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState("home");
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 50);
+
+      // Determine active section
+      const scrollPosition = window.scrollY + 150;
+      
+      for (let i = navLinks.length - 1; i >= 0; i--) {
+        const sectionId = navLinks[i].href.replace("#", "");
+        const section = document.getElementById(sectionId);
+        if (section && section.offsetTop <= scrollPosition) {
+          setActiveSection(sectionId);
+          break;
+        }
+      }
     };
+
     window.addEventListener("scroll", handleScroll);
+    handleScroll(); // Set initial state
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -64,24 +79,34 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
 
         {/* Desktop Navigation */}
         <div className="hidden lg:flex items-center gap-8">
-          {navLinks.map((link) => (
-            <a
-              key={link.name}
-              href={link.href}
-              onClick={(e) => {
-                e.preventDefault();
-                const target = document.querySelector(link.href);
-                if (target) {
-                  const offset = 80; // Account for fixed navbar
-                  const targetPosition = target.getBoundingClientRect().top + window.scrollY - offset;
-                  window.scrollTo({ top: targetPosition, behavior: 'smooth' });
-                }
-              }}
-              className="nav-link text-muted-foreground hover:text-foreground font-medium"
-            >
-              {link.name}
-            </a>
-          ))}
+          {navLinks.map((link) => {
+            const sectionId = link.href.replace("#", "");
+            const isActive = activeSection === sectionId;
+            
+            return (
+              <a
+                key={link.name}
+                href={link.href}
+                onClick={(e) => {
+                  e.preventDefault();
+                  const target = document.querySelector(link.href);
+                  if (target) {
+                    const offset = 80;
+                    const targetPosition = target.getBoundingClientRect().top + window.scrollY - offset;
+                    window.scrollTo({ top: targetPosition, behavior: 'smooth' });
+                  }
+                }}
+                className={cn(
+                  "nav-link font-medium transition-colors",
+                  isActive 
+                    ? "text-primary" 
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {link.name}
+              </a>
+            );
+          })}
         </div>
 
         {/* Actions */}
@@ -144,28 +169,38 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
             className="lg:hidden glass-card mt-3 mx-4 rounded-xl overflow-hidden"
           >
             <div className="p-4 flex flex-col gap-2">
-              {navLinks.map((link, index) => (
-                <motion.a
-                  key={link.name}
-                  href={link.href}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    setIsOpen(false);
-                    const target = document.querySelector(link.href);
-                    if (target) {
-                      const offset = 80;
-                      const targetPosition = target.getBoundingClientRect().top + window.scrollY - offset;
-                      window.scrollTo({ top: targetPosition, behavior: 'smooth' });
-                    }
-                  }}
-                  className="px-4 py-3 rounded-lg hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {link.name}
-                </motion.a>
-              ))}
+              {navLinks.map((link, index) => {
+                const sectionId = link.href.replace("#", "");
+                const isActive = activeSection === sectionId;
+                
+                return (
+                  <motion.a
+                    key={link.name}
+                    href={link.href}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.05 }}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setIsOpen(false);
+                      const target = document.querySelector(link.href);
+                      if (target) {
+                        const offset = 80;
+                        const targetPosition = target.getBoundingClientRect().top + window.scrollY - offset;
+                        window.scrollTo({ top: targetPosition, behavior: 'smooth' });
+                      }
+                    }}
+                    className={cn(
+                      "px-4 py-3 rounded-lg transition-colors",
+                      isActive 
+                        ? "bg-primary/10 text-primary" 
+                        : "hover:bg-secondary/50 text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {link.name}
+                  </motion.a>
+                );
+              })}
             </div>
           </motion.div>
         )}
