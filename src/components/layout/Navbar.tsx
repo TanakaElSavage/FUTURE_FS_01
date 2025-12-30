@@ -54,6 +54,8 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
     <motion.nav
       initial={{ y: -100 }}
       animate={{ y: 0 }}
+      role="navigation"
+      aria-label="Main navigation"
       className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
         isScrolled ? "glass-card py-3" : "py-5"
@@ -68,8 +70,9 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className="flex items-center gap-2"
+          aria-label="Go to home"
         >
-          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-neon-orange to-neon-red flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-neon-orange to-neon-red flex items-center justify-center" aria-hidden="true">
             <span className="font-display font-bold text-background text-lg">T</span>
           </div>
           <span className="font-display font-semibold text-lg hidden sm:block">
@@ -110,12 +113,13 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3" role="group" aria-label="Site controls">
           <Button
             variant="ghost"
             size="icon"
             onClick={toggleTheme}
             className="rounded-full"
+            aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
           >
             <AnimatePresence mode="wait" initial={false}>
               {isDark ? (
@@ -126,7 +130,7 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
                   exit={{ rotate: 90, opacity: 0 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <Sun className="h-5 w-5" />
+                  <Sun className="h-5 w-5" aria-hidden="true" />
                 </motion.div>
               ) : (
                 <motion.div
@@ -136,15 +140,15 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
                   exit={{ rotate: -90, opacity: 0 }}
                   transition={{ duration: 0.2 }}
                 >
-                  <Moon className="h-5 w-5" />
+                  <Moon className="h-5 w-5" aria-hidden="true" />
                 </motion.div>
               )}
             </AnimatePresence>
           </Button>
 
-          <a href="/admin">
-            <Button variant="ghost" size="icon" className="rounded-full" title="Admin Dashboard">
-              <Settings className="h-5 w-5" />
+          <a href="/admin" aria-label="Admin Dashboard">
+            <Button variant="ghost" size="icon" className="rounded-full">
+              <Settings className="h-5 w-5" aria-hidden="true" />
             </Button>
           </a>
 
@@ -153,8 +157,11 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
             size="icon"
             className="lg:hidden"
             onClick={() => setIsOpen(!isOpen)}
+            aria-label={isOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isOpen}
+            aria-controls="mobile-navigation"
           >
-            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {isOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </Button>
         </div>
       </div>
@@ -163,6 +170,9 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            id="mobile-navigation"
+            role="menu"
+            aria-label="Mobile navigation menu"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}

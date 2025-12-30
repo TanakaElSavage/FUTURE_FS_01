@@ -50,7 +50,7 @@ export const Blog = () => {
 
   if (selectedPost) {
     return (
-      <section id="blog" className="py-24 relative">
+      <section id="blog" className="py-24 relative" aria-label="Blog article">
         <div className="container mx-auto px-4">
           <motion.div
             initial={{ opacity: 0 }}
@@ -115,7 +115,7 @@ export const Blog = () => {
   }
 
   return (
-    <section id="blog" className="py-24 relative">
+    <section id="blog" className="py-24 relative" aria-label="Blog and articles">
       <div className="container mx-auto px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

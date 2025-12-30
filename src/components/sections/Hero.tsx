@@ -63,14 +63,15 @@ export const Hero = () => {
   return (
     <section
       id="home"
+      aria-label="Introduction"
       className="min-h-screen relative flex items-center justify-center overflow-hidden"
     >
       {/* Animated Background Grid */}
-      <div className="absolute inset-0 tech-grid opacity-30" />
+      <div className="absolute inset-0 tech-grid opacity-30" aria-hidden="true" />
       
       {/* Gradient Orbs */}
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-neon-orange/20 rounded-full blur-3xl animate-pulse-glow" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-neon-red/20 rounded-full blur-3xl animate-pulse-glow" style={{ animationDelay: "1s" }} />
+      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-neon-orange/20 rounded-full blur-3xl animate-pulse-glow" aria-hidden="true" />
+      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-neon-red/20 rounded-full blur-3xl animate-pulse-glow" aria-hidden="true" style={{ animationDelay: "1s" }} />
       
       {/* Content */}
       <div className="container mx-auto px-4 relative z-10">

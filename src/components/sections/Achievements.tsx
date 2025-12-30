@@ -75,7 +75,7 @@ export const Achievements = () => {
 
   return (
     <>
-      <section id="achievements" className="py-24 relative" ref={ref}>
+      <section id="achievements" className="py-24 relative" ref={ref} aria-label="Achievements and awards">
         <div className="container mx-auto px-4">
           <motion.div
             initial={{ opacity: 0, y: 20 }}

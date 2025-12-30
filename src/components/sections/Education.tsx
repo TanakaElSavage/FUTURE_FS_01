@@ -43,7 +43,7 @@ export const Education = () => {
   if (education.length === 0) return null;
 
   return (
-    <section id="education" className="py-24 relative">
+    <section id="education" className="py-24 relative" aria-label="Education">
       <div className="container mx-auto px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

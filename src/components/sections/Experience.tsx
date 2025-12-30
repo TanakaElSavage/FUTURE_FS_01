@@ -31,7 +31,7 @@ export const Experience = () => {
   if (workExperience.length === 0) return null;
 
   return (
-    <section id="experience" className="py-24 relative">
+    <section id="experience" className="py-24 relative" aria-label="Work experience">
       <div className="container mx-auto px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
