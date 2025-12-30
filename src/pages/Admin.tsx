@@ -806,11 +806,13 @@ const Admin = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium mb-2">Transcripts (Images & Documents)</label>
+                    <label className="block text-sm font-medium mb-2">Transcripts (PDF, DOC, or Photos)</label>
                     <MediaUpload
                       currentMediaUrls={(formData.transcripts as string[]) || []}
                       onMediaUpdated={(urls) => setFormData({ ...formData, transcripts: urls })}
                       folder="education/transcripts"
+                      allowVideo={false}
+                      allowDocuments={true}
                     />
                   </div>
                 </>
