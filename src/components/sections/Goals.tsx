@@ -128,7 +128,7 @@ export const Goals = () => {
   };
 
   return (
-    <section id="goals" className="py-20 relative">
+    <section id="goals" className="py-24 relative">
       <div className="absolute inset-0 tech-grid opacity-10" />
       
       <div className="container mx-auto px-4 relative z-10">
@@ -136,7 +136,7 @@ export const Goals = () => {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-center mb-12"
+          className="text-center mb-16"
         >
           <h2 className="section-title font-display">
             <span className="gradient-text">Goals & Progress</span>
