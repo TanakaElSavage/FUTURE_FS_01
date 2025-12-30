@@ -35,7 +35,7 @@ export const Volunteer = () => {
   const isVideo = (url: string) => url.match(/\.(mp4|webm|mov)$/i);
 
   return (
-    <section id="volunteer" className="py-20 relative">
+    <section id="volunteer" className="py-24 relative">
       <div className="container mx-auto px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
