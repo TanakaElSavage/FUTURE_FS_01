@@ -2,13 +2,14 @@ import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Upload, X, Loader2, Image as ImageIcon, Video, Plus } from 'lucide-react';
+import { Upload, X, Loader2, Image as ImageIcon, Video, Plus, FileText } from 'lucide-react';
 
 interface MediaUploadProps {
   currentMediaUrls?: string[];
   onMediaUpdated: (urls: string[]) => void;
   folder?: string;
   allowVideo?: boolean;
+  allowDocuments?: boolean;
   maxFiles?: number;
 }
 
@@ -17,15 +18,25 @@ const MediaUpload = ({
   onMediaUpdated, 
   folder = 'media',
   allowVideo = true,
+  allowDocuments = false,
   maxFiles = 10
 }: MediaUploadProps) => {
   const [uploading, setUploading] = useState(false);
   const [mediaUrls, setMediaUrls] = useState<string[]>(currentMediaUrls);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const acceptTypes = allowVideo 
-    ? 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime'
-    : 'image/jpeg,image/png,image/webp,image/gif';
+  const getAcceptTypes = () => {
+    let types = 'image/jpeg,image/png,image/webp,image/gif';
+    if (allowVideo) {
+      types += ',video/mp4,video/webm,video/quicktime';
+    }
+    if (allowDocuments) {
+      types += ',application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    }
+    return types;
+  };
+
+  const acceptTypes = getAcceptTypes();
 
   const handleFileSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -45,16 +56,19 @@ const MediaUpload = ({
         // Validate file type
         const isImage = file.type.startsWith('image/');
         const isVideo = file.type.startsWith('video/');
+        const isDocument = file.type === 'application/pdf' || 
+                          file.type === 'application/msword' || 
+                          file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
         
-        if (!isImage && (!allowVideo || !isVideo)) {
+        if (!isImage && (!allowVideo || !isVideo) && (!allowDocuments || !isDocument)) {
           toast.error(`Invalid file type: ${file.name}`);
           continue;
         }
 
-        // Validate file size (20MB for video, 5MB for images)
-        const maxSize = isVideo ? 20 * 1024 * 1024 : 5 * 1024 * 1024;
+        // Validate file size (20MB for video/documents, 5MB for images)
+        const maxSize = (isVideo || isDocument) ? 20 * 1024 * 1024 : 5 * 1024 * 1024;
         if (file.size > maxSize) {
-          toast.error(`${file.name} is too large. Max: ${isVideo ? '20MB' : '5MB'}`);
+          toast.error(`${file.name} is too large. Max: ${(isVideo || isDocument) ? '20MB' : '5MB'}`);
           continue;
         }
 
@@ -105,6 +119,21 @@ const MediaUpload = ({
     return url.match(/\.(mp4|webm|mov)$/i);
   };
 
+  const isDocument = (url: string) => {
+    return url.match(/\.(pdf|doc|docx)$/i);
+  };
+
+  const getFileName = (url: string) => {
+    const parts = url.split('/');
+    const fullName = parts[parts.length - 1];
+    // Remove the timestamp prefix for cleaner display
+    const nameParts = fullName.split('-');
+    if (nameParts.length > 2) {
+      return nameParts.slice(2).join('-');
+    }
+    return fullName;
+  };
+
   return (
     <div className="space-y-3">
       <input
@@ -128,6 +157,13 @@ const MediaUpload = ({
                   muted
                   playsInline
                 />
+              ) : isDocument(url) ? (
+                <div className="w-full h-full flex flex-col items-center justify-center bg-muted/50 p-2">
+                  <FileText className="h-8 w-8 text-primary mb-2" />
+                  <span className="text-xs text-muted-foreground text-center truncate max-w-full">
+                    {getFileName(url)}
+                  </span>
+                </div>
               ) : (
                 <img
                   src={url}
@@ -148,6 +184,11 @@ const MediaUpload = ({
               {isVideo(url) && (
                 <div className="absolute top-2 left-2 bg-black/60 rounded px-2 py-1">
                   <Video className="h-3 w-3 text-white" />
+                </div>
+              )}
+              {isDocument(url) && (
+                <div className="absolute top-2 left-2 bg-black/60 rounded px-2 py-1">
+                  <FileText className="h-3 w-3 text-white" />
                 </div>
               )}
             </div>
@@ -172,10 +213,14 @@ const MediaUpload = ({
             <>
               <Plus className="h-6 w-6 text-muted-foreground" />
               <span className="text-sm text-muted-foreground">
-                Add {allowVideo ? 'Photos & Videos' : 'Photos'}
+                Add {allowDocuments ? 'Files' : allowVideo ? 'Photos & Videos' : 'Photos'}
               </span>
               <span className="text-xs text-muted-foreground">
-                {allowVideo ? 'Images (5MB) • Videos (20MB)' : 'Max 5MB per image'}
+                {allowDocuments 
+                  ? 'Images (5MB) • PDF/DOC (20MB)' 
+                  : allowVideo 
+                    ? 'Images (5MB) • Videos (20MB)' 
+                    : 'Max 5MB per image'}
               </span>
             </>
           )}
