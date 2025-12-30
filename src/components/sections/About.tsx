@@ -63,15 +63,11 @@ export const About = () => {
 
   useEffect(() => {
     const fetchData = async () => {
-      // Fetch about settings
-      const { data: aboutData } = await supabase
-        .from('site_settings')
-        .select('value')
-        .eq('key', 'about_info')
-        .maybeSingle();
+      // Use secure function to get public about info
+      const { data: aboutData } = await supabase.rpc('get_public_about_info');
       
-      if (aboutData?.value && typeof aboutData.value === 'object' && !Array.isArray(aboutData.value)) {
-        setSettings({ ...defaultSettings, ...(aboutData.value as unknown as AboutSettings) });
+      if (aboutData && typeof aboutData === 'object' && !Array.isArray(aboutData)) {
+        setSettings({ ...defaultSettings, ...(aboutData as unknown as AboutSettings) });
       }
 
       // Fetch timeline events

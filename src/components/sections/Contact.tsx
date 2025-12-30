@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useInView } from "framer-motion";
 import { useRef, useState, useEffect } from "react";
-import { Send, Mail, MapPin, Phone, Github, Linkedin, Instagram, Facebook } from "lucide-react";
+import { Send, Mail, MapPin, Github, Linkedin, Instagram, Facebook } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,7 +10,6 @@ import { supabase } from "@/integrations/supabase/client";
 
 interface ContactSettings {
   email: string;
-  phone: string;
   location: string;
   github: string;
   linkedin: string;
@@ -19,8 +18,7 @@ interface ContactSettings {
 }
 
 const defaultSettings: ContactSettings = {
-  email: "tanaka@example.com",
-  phone: "+1 234 567 890",
+  email: "contact@example.com",
   location: "Available Globally",
   github: "https://github.com",
   linkedin: "https://linkedin.com",
@@ -37,14 +35,11 @@ export const Contact = () => {
 
   useEffect(() => {
     const fetchSettings = async () => {
-      const { data } = await supabase
-        .from('site_settings')
-        .select('value')
-        .eq('key', 'contact_info')
-        .maybeSingle();
+      // Use secure function to get public contact info (excludes phone)
+      const { data } = await supabase.rpc('get_public_contact_info');
       
-      if (data?.value && typeof data.value === 'object' && !Array.isArray(data.value)) {
-        setSettings({ ...defaultSettings, ...(data.value as unknown as ContactSettings) });
+      if (data && typeof data === 'object') {
+        setSettings({ ...defaultSettings, ...(data as unknown as ContactSettings) });
       }
     };
     fetchSettings();
@@ -53,7 +48,6 @@ export const Contact = () => {
   const contactInfo = [
     { icon: Mail, label: "Email", value: settings.email, href: `mailto:${settings.email}` },
     { icon: MapPin, label: "Location", value: settings.location, href: "#" },
-    { icon: Phone, label: "Phone", value: settings.phone, href: `tel:${settings.phone.replace(/\s/g, '')}` },
   ];
 
   const socialLinks = [
