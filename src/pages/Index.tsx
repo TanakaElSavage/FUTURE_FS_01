@@ -13,6 +13,7 @@ import { Goals } from "@/components/sections/Goals";
 import { Blog } from "@/components/sections/Blog";
 import { Contact } from "@/components/sections/Contact";
 import { Footer } from "@/components/layout/Footer";
+import { BackToTop } from "@/components/layout/BackToTop";
 
 const Index = () => {
   const [isDark, setIsDark] = useState(true);
@@ -57,6 +58,7 @@ const Index = () => {
         <Contact />
       </main>
       <Footer />
+      <BackToTop />
     </div>
   );
 };
