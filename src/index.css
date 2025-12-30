@@ -124,6 +124,34 @@
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Orbitron', sans-serif;
   }
+
+  /* Enhanced focus-visible styles for keyboard navigation */
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-background;
+  }
+
+  /* Remove focus ring for mouse users */
+  :focus:not(:focus-visible) {
+    @apply outline-none ring-0;
+  }
+
+  /* Links focus style */
+  a:focus-visible {
+    @apply rounded-sm;
+  }
+
+  /* Button focus style */
+  button:focus-visible,
+  [role="button"]:focus-visible {
+    @apply rounded-lg;
+  }
+
+  /* Input focus style */
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    @apply ring-offset-0;
+  }
 }
 
 @layer components {
