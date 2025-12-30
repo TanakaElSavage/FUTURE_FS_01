@@ -3,6 +3,7 @@ import { ArrowDown, Github, Linkedin, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { smoothScrollTo } from "@/lib/smoothScroll";
 
 interface HeroSettings {
   name: string;
@@ -140,14 +141,26 @@ export const Hero = () => {
             transition={{ delay: 0.5 }}
             className="flex flex-wrap gap-4 justify-center mb-12"
           >
-            <Button variant="hero" size="xl" asChild>
-              <a href="#projects">View Portfolio</a>
+            <Button 
+              variant="hero" 
+              size="xl" 
+              onClick={() => smoothScrollTo('#projects')}
+            >
+              View Portfolio
             </Button>
-            <Button variant="glass" size="xl" asChild>
-              <a href="#achievements">Explore Achievements</a>
+            <Button 
+              variant="glass" 
+              size="xl" 
+              onClick={() => smoothScrollTo('#achievements')}
+            >
+              Explore Achievements
             </Button>
-            <Button variant="outline" size="xl" asChild>
-              <a href="#contact">Contact Me</a>
+            <Button 
+              variant="outline" 
+              size="xl" 
+              onClick={() => smoothScrollTo('#contact')}
+            >
+              Contact Me
             </Button>
           </motion.div>
 
@@ -178,8 +191,8 @@ export const Hero = () => {
       </div>
 
       {/* Scroll Indicator */}
-      <motion.a
-        href="#about"
+      <motion.button
+        onClick={() => smoothScrollTo('#about')}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.8 }}
@@ -192,7 +205,7 @@ export const Hero = () => {
         >
           <ArrowDown className="h-5 w-5" />
         </motion.div>
-      </motion.a>
+      </motion.button>
     </section>
   );
 };

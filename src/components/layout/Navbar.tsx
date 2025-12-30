@@ -46,7 +46,14 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
     >
       <div className="container mx-auto px-4 flex items-center justify-between">
         {/* Logo */}
-        <a href="#home" className="flex items-center gap-2">
+        <a 
+          href="#home" 
+          onClick={(e) => {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="flex items-center gap-2"
+        >
           <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-neon-orange to-neon-red flex items-center justify-center">
             <span className="font-display font-bold text-background text-lg">T</span>
           </div>
@@ -61,6 +68,15 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
             <a
               key={link.name}
               href={link.href}
+              onClick={(e) => {
+                e.preventDefault();
+                const target = document.querySelector(link.href);
+                if (target) {
+                  const offset = 80; // Account for fixed navbar
+                  const targetPosition = target.getBoundingClientRect().top + window.scrollY - offset;
+                  window.scrollTo({ top: targetPosition, behavior: 'smooth' });
+                }
+              }}
               className="nav-link text-muted-foreground hover:text-foreground font-medium"
             >
               {link.name}
@@ -135,7 +151,16 @@ export const Navbar = ({ isDark, toggleTheme }: NavbarProps) => {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: index * 0.05 }}
-                  onClick={() => setIsOpen(false)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setIsOpen(false);
+                    const target = document.querySelector(link.href);
+                    if (target) {
+                      const offset = 80;
+                      const targetPosition = target.getBoundingClientRect().top + window.scrollY - offset;
+                      window.scrollTo({ top: targetPosition, behavior: 'smooth' });
+                    }
+                  }}
                   className="px-4 py-3 rounded-lg hover:bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {link.name}
