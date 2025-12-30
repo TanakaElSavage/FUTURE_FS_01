@@ -72,9 +72,7 @@ export const Projects = () => {
     return (project.image_urls || []).length;
   };
 
-  if (projects.length === 0) {
-    return null;
-  }
+  const showEmptyState = projects.length === 0;
 
   return (
     <>
@@ -95,28 +93,30 @@ export const Projects = () => {
             <p className="section-subtitle">Explore my work and innovations</p>
           </motion.div>
 
-          {/* Filter Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="flex flex-wrap justify-center gap-3 mb-12"
-          >
-            {categories.map((category) => (
-              <Button
-                key={category}
-                variant={activeCategory === category ? "glow" : "outline"}
-                size="sm"
-                onClick={() => setActiveCategory(category)}
-                className="rounded-full"
+          {!showEmptyState && (
+            <>
+              {/* Filter Buttons */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={isInView ? { opacity: 1, y: 0 } : {}}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="flex flex-wrap justify-center gap-3 mb-12"
               >
-                {category}
-              </Button>
-            ))}
-          </motion.div>
+                {categories.map((category) => (
+                  <Button
+                    key={category}
+                    variant={activeCategory === category ? "glow" : "outline"}
+                    size="sm"
+                    onClick={() => setActiveCategory(category)}
+                    className="rounded-full"
+                  >
+                    {category}
+                  </Button>
+                ))}
+              </motion.div>
 
-          {/* Projects Grid */}
-          <motion.div layout className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {/* Projects Grid */}
+              <motion.div layout className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredProjects.map((project, index) => {
               const imageCount = getImageCount(project);
               const previewImage = project.image_urls?.[0] || project.image_url;
@@ -234,9 +234,17 @@ export const Projects = () => {
             })}
           </motion.div>
 
-          {filteredProjects.length === 0 && (
+              {filteredProjects.length === 0 && (
+                <div className="text-center text-muted-foreground py-12">
+                  No projects found in this category.
+                </div>
+              )}
+            </>
+          )}
+
+          {showEmptyState && (
             <div className="text-center text-muted-foreground py-12">
-              No projects found in this category.
+              No projects available yet.
             </div>
           )}
         </div>
