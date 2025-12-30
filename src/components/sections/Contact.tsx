@@ -80,8 +80,8 @@ export const Contact = () => {
   };
 
   return (
-    <section id="contact" className="py-24 relative" ref={ref}>
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-background" />
+    <section id="contact" className="py-24 relative" ref={ref} aria-label="Contact">
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-background" aria-hidden="true" />
       
       <div className="container mx-auto px-4 relative z-10">
         <motion.div

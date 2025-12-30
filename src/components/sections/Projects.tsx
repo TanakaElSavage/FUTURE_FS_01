@@ -76,8 +76,8 @@ export const Projects = () => {
 
   return (
     <>
-      <section id="projects" className="py-24 relative" ref={ref}>
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-transparent" />
+      <section id="projects" className="py-24 relative" ref={ref} aria-label="Projects">
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-transparent" aria-hidden="true" />
 
         <div className="container mx-auto px-4 relative z-10">
           <motion.div

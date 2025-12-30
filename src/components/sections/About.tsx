@@ -108,7 +108,7 @@ export const About = () => {
   }, []);
 
   return (
-    <section id="about" className="py-24 relative" ref={ref}>
+    <section id="about" className="py-24 relative" ref={ref} aria-label="About me">
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-transparent" />
       
       <div className="container mx-auto px-4 relative z-10">

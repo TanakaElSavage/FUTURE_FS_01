@@ -128,8 +128,8 @@ export const Goals = () => {
   };
 
   return (
-    <section id="goals" className="py-24 relative">
-      <div className="absolute inset-0 tech-grid opacity-10" />
+    <section id="goals" className="py-24 relative" aria-label="Goals and progress">
+      <div className="absolute inset-0 tech-grid opacity-10" aria-hidden="true" />
       
       <div className="container mx-auto px-4 relative z-10">
         <motion.div

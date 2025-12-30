@@ -15,6 +15,7 @@ import { Contact } from "@/components/sections/Contact";
 import { Footer } from "@/components/layout/Footer";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { ScrollProgress } from "@/components/layout/ScrollProgress";
+import { SkipToContent } from "@/components/layout/SkipToContent";
 import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 
 const Index = () => {
@@ -45,9 +46,10 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <ScrollProgress />
+      <SkipToContent />
+      <ScrollProgress aria-hidden="true" />
       <Navbar isDark={isDark} toggleTheme={toggleTheme} />
-      <main>
+      <main id="main-content" role="main" aria-label="Main content">
         <Hero />
         <About />
         <Skills />

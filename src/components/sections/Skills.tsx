@@ -109,7 +109,7 @@ export const Skills = () => {
   }, []);
 
   return (
-    <section id="skills" className="py-24 relative" ref={ref}>
+    <section id="skills" className="py-24 relative" ref={ref} aria-label="Skills">
       <div className="container mx-auto px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
