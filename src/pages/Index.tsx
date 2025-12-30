@@ -14,6 +14,7 @@ import { Blog } from "@/components/sections/Blog";
 import { Contact } from "@/components/sections/Contact";
 import { Footer } from "@/components/layout/Footer";
 import { BackToTop } from "@/components/layout/BackToTop";
+import { ScrollProgress } from "@/components/layout/ScrollProgress";
 
 const Index = () => {
   const [isDark, setIsDark] = useState(true);
@@ -42,6 +43,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <ScrollProgress />
       <Navbar isDark={isDark} toggleTheme={toggleTheme} />
       <main>
         <Hero />
