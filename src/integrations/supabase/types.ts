@@ -278,6 +278,51 @@ export type Database = {
         }
         Relationships: []
       }
+      graphic_designs: {
+        Row: {
+          category: string | null
+          client: string | null
+          created_at: string | null
+          description: string | null
+          featured: boolean | null
+          id: string
+          image_urls: string[] | null
+          project_url: string | null
+          sort_order: number | null
+          title: string
+          tools_used: string[] | null
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string | null
+          client?: string | null
+          created_at?: string | null
+          description?: string | null
+          featured?: boolean | null
+          id?: string
+          image_urls?: string[] | null
+          project_url?: string | null
+          sort_order?: number | null
+          title: string
+          tools_used?: string[] | null
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          client?: string | null
+          created_at?: string | null
+          description?: string | null
+          featured?: boolean | null
+          id?: string
+          image_urls?: string[] | null
+          project_url?: string | null
+          sort_order?: number | null
+          title?: string
+          tools_used?: string[] | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       interests: {
         Row: {
           created_at: string
