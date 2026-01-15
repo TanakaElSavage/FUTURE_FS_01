@@ -11,7 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { 
   Plus, Trash2, Edit2, Save, X, LogOut, 
-  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles, ClipboardList, Download, Mail, Filter, GraduationCap, Award
+  Briefcase, Trophy, Code, Home, Heart, Building2, FileText, Target, Settings, Clock, Globe, Sparkles, ClipboardList, Download, Mail, Filter, GraduationCap, Award, Palette
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import ImageUpload from '@/components/admin/ImageUpload';
@@ -20,7 +20,7 @@ import MediaUpload from '@/components/admin/MediaUpload';
 import FileUpload from '@/components/admin/FileUpload';
 import { SortableList } from '@/components/admin/SortableList';
 
-type Tab = 'projects' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'timeline' | 'languages' | 'interests' | 'applications' | 'education' | 'certificates' | 'settings';
+type Tab = 'projects' | 'graphic_design' | 'achievements' | 'skills' | 'volunteer' | 'experience' | 'blog' | 'goals' | 'timeline' | 'languages' | 'interests' | 'applications' | 'education' | 'certificates' | 'settings';
 
 interface ContactSettings {
   email: string;
@@ -188,12 +188,26 @@ interface Application {
   notes: string | null;
 }
 
+interface GraphicDesignItem {
+  id: string;
+  title: string;
+  description: string | null;
+  category: string | null;
+  image_urls: string[] | null;
+  tools_used: string[] | null;
+  client: string | null;
+  project_url: string | null;
+  featured: boolean | null;
+  sort_order?: number | null;
+}
+
 const Admin = () => {
   const { user, isAdmin, loading, adminCheckComplete, signOut } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<Tab>('projects');
   
   const [projects, setProjects] = useState<Project[]>([]);
+  const [graphicDesigns, setGraphicDesigns] = useState<GraphicDesignItem[]>([]);
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [volunteerWork, setVolunteerWork] = useState<VolunteerWork[]>([]);
@@ -251,6 +265,9 @@ const Admin = () => {
         collaborators: (p.collaborators as unknown as Collaborator[]) || []
       }));
       setProjects(mappedData);
+    } else if (activeTab === 'graphic_design') {
+      const { data } = await supabase.from('graphic_designs').select('*').order('sort_order', { ascending: true });
+      setGraphicDesigns(data || []);
     } else if (activeTab === 'achievements') {
       const { data } = await supabase.from('achievements').select('*').order('sort_order', { ascending: true });
       setAchievements(data || []);
@@ -326,6 +343,22 @@ const Admin = () => {
           await supabase.from('projects').update(data).eq('id', editingId);
         } else {
           await supabase.from('projects').insert(data);
+        }
+      } else if (activeTab === 'graphic_design') {
+        const data = {
+          title: formData.title as string,
+          description: formData.description as string,
+          category: formData.category as string || 'General',
+          image_urls: (formData.image_urls as string[]) || [],
+          tools_used: (formData.tools_used as string)?.split(',').map(t => t.trim()) || [],
+          client: formData.client as string || null,
+          project_url: formData.project_url as string || null,
+          featured: formData.featured as boolean || false,
+        };
+        if (editingId) {
+          await supabase.from('graphic_designs').update(data).eq('id', editingId);
+        } else {
+          await supabase.from('graphic_designs').insert(data);
         }
       } else if (activeTab === 'achievements') {
         const data = {
@@ -505,7 +538,7 @@ const Admin = () => {
     }
   };
 
-  const handleDelete = async (id: string, table: 'projects' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience' | 'blog_posts' | 'goals' | 'timeline_events' | 'languages' | 'interests' | 'applications') => {
+  const handleDelete = async (id: string, table: 'projects' | 'graphic_designs' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience' | 'blog_posts' | 'goals' | 'timeline_events' | 'languages' | 'interests' | 'applications') => {
     if (!confirm('Are you sure?')) return;
     try {
       await supabase.from(table).delete().eq('id', id);
@@ -516,7 +549,7 @@ const Admin = () => {
     }
   };
 
-  const handleEdit = (item: Project | Achievement | Skill | VolunteerWork | WorkExperience | BlogPost | Goal | TimelineEvent | Language | Interest | Application) => {
+  const handleEdit = (item: Project | GraphicDesignItem | Achievement | Skill | VolunteerWork | WorkExperience | BlogPost | Goal | TimelineEvent | Language | Interest | Application) => {
     setEditingId(item.id);
     if ('tech_stack' in item) {
       setFormData({ 
@@ -524,6 +557,8 @@ const Admin = () => {
         tech_stack: item.tech_stack?.join(', ') || '',
         collaborators_json: JSON.stringify(item.collaborators || [], null, 2)
       });
+    } else if ('tools_used' in item && item.tools_used) {
+      setFormData({ ...item, tools_used: item.tools_used?.join(', ') || '' });
     } else if ('skills' in item && item.skills) {
       setFormData({ ...item, skills: item.skills?.join(', ') || '' });
     } else if ('tags' in item && item.tags) {
@@ -541,7 +576,7 @@ const Admin = () => {
 
   const handleReorder = async <T extends { id: string }>(
     items: T[],
-    tableName: 'projects' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience' | 'blog_posts' | 'languages' | 'interests' | 'timeline_events',
+    tableName: 'projects' | 'graphic_designs' | 'achievements' | 'skills' | 'volunteer_work' | 'work_experience' | 'blog_posts' | 'languages' | 'interests' | 'timeline_events',
     setItems: React.Dispatch<React.SetStateAction<T[]>>
   ) => {
     setItems(items);
@@ -580,6 +615,7 @@ const Admin = () => {
 
   const tabs = [
     { id: 'projects' as Tab, label: 'Projects', icon: Briefcase },
+    { id: 'graphic_design' as Tab, label: 'Graphic Design', icon: Palette },
     { id: 'achievements' as Tab, label: 'Achievements', icon: Trophy },
     { id: 'skills' as Tab, label: 'Skills', icon: Code },
     { id: 'education' as Tab, label: 'Education', icon: GraduationCap },
@@ -598,6 +634,7 @@ const Admin = () => {
   const getTabLabel = (): string => {
     const labels: Record<Tab, string> = {
       projects: 'project',
+      graphic_design: 'graphic design',
       achievements: 'achievement',
       skills: 'skill',
       volunteer: 'volunteer work',
@@ -696,6 +733,52 @@ const Admin = () => {
                       onChange={(e) => setFormData({ ...formData, collaborators_json: e.target.value })}
                       rows={4}
                     />
+                  </div>
+                </>
+              )}
+
+              {activeTab === 'graphic_design' && (
+                <>
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-2 block">Design Images</label>
+                    <MediaUpload
+                      currentMediaUrls={(formData.image_urls as string[]) || []}
+                      onMediaUpdated={(urls) => setFormData({ ...formData, image_urls: urls })}
+                      folder="graphic-designs"
+                      allowVideo={false}
+                    />
+                  </div>
+                  <Input placeholder="Title" value={(formData.title as string) || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
+                  <Textarea placeholder="Description" value={(formData.description as string) || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
+                  <div>
+                    <label className="text-sm text-muted-foreground mb-2 block">Category</label>
+                    <select
+                      className="w-full p-2 bg-background border border-border rounded-md text-foreground"
+                      value={(formData.category as string) || 'General'}
+                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    >
+                      <option value="General">General</option>
+                      <option value="Logo Design">Logo Design</option>
+                      <option value="Branding">Branding</option>
+                      <option value="Illustration">Illustration</option>
+                      <option value="Digital Art">Digital Art</option>
+                      <option value="Print Design">Print Design</option>
+                      <option value="UI/UX Design">UI/UX Design</option>
+                      <option value="Social Media">Social Media</option>
+                      <option value="Poster">Poster</option>
+                      <option value="Flyer">Flyer</option>
+                    </select>
+                  </div>
+                  <Input placeholder="Tools Used (comma separated, e.g., Photoshop, Illustrator, Figma)" value={(formData.tools_used as string) || ''} onChange={(e) => setFormData({ ...formData, tools_used: e.target.value })} />
+                  <Input placeholder="Client (optional)" value={(formData.client as string) || ''} onChange={(e) => setFormData({ ...formData, client: e.target.value })} />
+                  <Input placeholder="Project URL (optional)" value={(formData.project_url as string) || ''} onChange={(e) => setFormData({ ...formData, project_url: e.target.value })} />
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="featured"
+                      checked={(formData.featured as boolean) || false}
+                      onCheckedChange={(checked) => setFormData({ ...formData, featured: checked })}
+                    />
+                    <label htmlFor="featured" className="text-sm text-foreground cursor-pointer">Featured Design</label>
                   </div>
                 </>
               )}
@@ -1017,6 +1100,52 @@ const Admin = () => {
               <div>
                 <h3 className="font-semibold text-foreground">{item.title}</h3>
                 <p className="text-sm text-muted-foreground">{item.category} • {item.tech_stack?.join(', ')}</p>
+              </div>
+            </motion.div>
+          ))}
+
+          {activeTab === 'graphic_design' && isAdmin && graphicDesigns.length > 0 && (
+            <SortableList
+              items={graphicDesigns}
+              onReorder={(items) => handleReorder(items, 'graphic_designs', setGraphicDesigns)}
+              renderItem={(item) => (
+                <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between flex-1">
+                  <div className="flex items-center gap-4">
+                    {item.image_urls && item.image_urls.length > 0 && (
+                      <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary shrink-0">
+                        <img src={item.image_urls[0]} alt={item.title} className="w-full h-full object-cover" />
+                      </div>
+                    )}
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-semibold text-foreground">{item.title}</h3>
+                        {item.featured && (
+                          <span className="px-2 py-0.5 text-xs rounded-full bg-primary/20 text-primary">Featured</span>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground">{item.category} • {item.tools_used?.join(', ')}</p>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => handleEdit(item)}><Edit2 className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDelete(item.id, 'graphic_designs')}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                  </div>
+                </motion.div>
+              )}
+            />
+          )}
+          {activeTab === 'graphic_design' && !isAdmin && graphicDesigns.map((item) => (
+            <motion.div key={item.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-4 flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                {item.image_urls && item.image_urls.length > 0 && (
+                  <div className="w-16 h-16 rounded-lg overflow-hidden bg-secondary shrink-0">
+                    <img src={item.image_urls[0]} alt={item.title} className="w-full h-full object-cover" />
+                  </div>
+                )}
+                <div>
+                  <h3 className="font-semibold text-foreground">{item.title}</h3>
+                  <p className="text-sm text-muted-foreground">{item.category} • {item.tools_used?.join(', ')}</p>
+                </div>
               </div>
             </motion.div>
           ))}
