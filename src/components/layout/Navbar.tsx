@@ -8,12 +8,11 @@ import { useAuth } from "@/hooks/useAuth";
 const navLinks = [
   { name: "Home", href: "#home" },
   { name: "About", href: "#about" },
+  { name: "Resume", href: "#resume" },
   { name: "Skills", href: "#skills" },
-  { name: "Experience", href: "#experience" },
   { name: "Projects", href: "#projects" },
   { name: "Volunteer", href: "#volunteer" },
   { name: "Achievements", href: "#achievements" },
-  { name: "Goals", href: "#goals" },
   { name: "Blog", href: "#blog" },
   { name: "Contact", href: "#contact" },
 ];
