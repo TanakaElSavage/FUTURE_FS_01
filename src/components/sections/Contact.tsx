@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useInView } from "framer-motion";
 import { useRef, useState, useEffect } from "react";
-import { Send, Mail, MapPin, Github, Linkedin, Instagram, Facebook } from "lucide-react";
+import { Send, Mail, MapPin, Github, Linkedin, Instagram, Facebook, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -61,16 +61,41 @@ export const Contact = () => {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // Simulate form submission
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    toast({
-      title: "Message sent!",
-      description: "Thank you for reaching out. I'll get back to you soon.",
-    });
-    
-    setIsSubmitting(false);
-    (e.target as HTMLFormElement).reset();
+    const formData = new FormData(e.currentTarget);
+    const name = formData.get('name') as string;
+    const email = formData.get('email') as string;
+    const subject = formData.get('subject') as string;
+    const message = formData.get('message') as string;
+
+    try {
+      const { data, error } = await supabase.functions.invoke('send-contact-email', {
+        body: {
+          name,
+          email,
+          subject,
+          message,
+          recipientEmail: settings.email,
+        },
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Message sent! ✨",
+        description: "Thank you for reaching out. I'll get back to you soon. Check your email for a confirmation.",
+      });
+      
+      (e.target as HTMLFormElement).reset();
+    } catch (error: any) {
+      console.error("Error sending message:", error);
+      toast({
+        title: "Failed to send message",
+        description: error.message || "Please try again later or contact me directly via email.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -142,6 +167,7 @@ export const Contact = () => {
                     animate={isInView ? { opacity: 1, scale: 1 } : {}}
                     transition={{ delay: 0.5 + index * 0.1 }}
                     className="w-12 h-12 glass-card rounded-xl flex items-center justify-center hover:bg-primary/20 hover:text-primary transition-all hover:scale-110"
+                    aria-label={`Follow on ${social.label}`}
                   >
                     <social.icon className="h-5 w-5" />
                   </motion.a>
@@ -168,6 +194,7 @@ export const Contact = () => {
                     placeholder="Your name"
                     required
                     className="bg-secondary/50 border-border/50"
+                    disabled={isSubmitting}
                   />
                 </div>
                 <div>
@@ -181,6 +208,7 @@ export const Contact = () => {
                     placeholder="your@email.com"
                     required
                     className="bg-secondary/50 border-border/50"
+                    disabled={isSubmitting}
                   />
                 </div>
               </div>
@@ -195,6 +223,7 @@ export const Contact = () => {
                   placeholder="What's this about?"
                   required
                   className="bg-secondary/50 border-border/50"
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -209,6 +238,7 @@ export const Contact = () => {
                   rows={5}
                   required
                   className="bg-secondary/50 border-border/50 resize-none"
+                  disabled={isSubmitting}
                 />
               </div>
 
@@ -220,7 +250,10 @@ export const Contact = () => {
                 disabled={isSubmitting}
               >
                 {isSubmitting ? (
-                  "Sending..."
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Sending...
+                  </>
                 ) : (
                   <>
                     <Send className="h-4 w-4 mr-2" />

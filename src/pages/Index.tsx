@@ -5,6 +5,7 @@ import { About } from "@/components/sections/About";
 import { Skills } from "@/components/sections/Skills";
 import { Projects } from "@/components/sections/Projects";
 import { GraphicDesign } from "@/components/sections/GraphicDesign";
+import { Resume } from "@/components/sections/Resume";
 import { Experience } from "@/components/sections/Experience";
 import { Education } from "@/components/sections/Education";
 import { Certificates } from "@/components/sections/Certificates";
@@ -17,6 +18,7 @@ import { Footer } from "@/components/layout/Footer";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { ScrollProgress } from "@/components/layout/ScrollProgress";
 import { SkipToContent } from "@/components/layout/SkipToContent";
+import { SEOHead } from "@/components/seo/SEOHead";
 import { useKeyboardNavigation } from "@/hooks/useKeyboardNavigation";
 
 const Index = () => {
@@ -47,12 +49,14 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead />
       <SkipToContent />
       <ScrollProgress aria-hidden="true" />
       <Navbar isDark={isDark} toggleTheme={toggleTheme} />
       <main id="main-content" role="main" aria-label="Main content">
         <Hero />
         <About />
+        <Resume />
         <Skills />
         <Education />
         <Experience />

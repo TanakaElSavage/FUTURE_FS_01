@@ -2,3 +2,6 @@ project_id = "jzhwjjzdmwxtkojshanp"
 
 [functions.send-deadline-reminders]
 verify_jwt = true
+
+[functions.send-contact-email]
+verify_jwt = false
